@@ -5,12 +5,17 @@ import { listContent } from "../lib/db";
 import ContactForm from "./ContactForm";
 export const CHURCH = "Divine Reconciliation Faith MIN.";
 
+// "Sunday" + "Sunday Service" must not render as "Sunday Sunday Service".
+function svcLabel(x) {
+  const d = String(x.day || ""), n = String(x.name || "");
+  return d && n.toLowerCase().startsWith(d.toLowerCase()) ? n : `${d} ${n}`.trim();
+}
 function shortTime(t) {
   return String(t || "").replace(":00", "").replace(/\s+/g, "").toLowerCase();
 }
 export async function Header() {
   const s = await getSettings();
-  const services = (s.services || []).map(x => `${String(x.day || "").slice(0, 3)} ${x.name} ${shortTime(x.time)}`).join(" · ");
+  const services = (s.services || []).map(x => `${String(x.day || "").slice(0, 3)} ${String(x.name||"").replace(new RegExp("^"+String(x.day||"")+"\\s+","i"),"")} ${shortTime(x.time)}`).join(" · ");
   return <header className="headerWrap">
     <div className="utilityBar">
       <span>{s.address}</span>
@@ -30,7 +35,7 @@ export async function Footer() {
   const featured = programs[0];
   return <footer>
     <div className="footerMain">
-      <div className="footerBrand"><img src="/logo.svg" alt="" /><div><strong>{s.churchName}</strong><p>{s.tagline}</p><p>{s.address}</p><p className="footerServices">{(s.services || []).map((x, i) => <span key={i}>{x.day} {x.name} · {x.time}{i < s.services.length - 1 && <br />}</span>)}</p></div></div>
+      <div className="footerBrand"><img src="/logo.svg" alt="" /><div><strong>{s.churchName}</strong><p>{s.tagline}</p><p>{s.address}</p><p className="footerServices">{(s.services || []).map((x, i) => <span key={i}>{svcLabel(x)} · {x.time}{i < s.services.length - 1 && <br />}</span>)}</p></div></div>
       <nav className="footerCol"><b>Explore</b><Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link></nav>
       <nav className="footerCol"><b>Grow</b><Link href="/sunday-school">Sunday School</Link><Link href="/sunday-school/2026">2026 Lessons</Link><Link href="/sunday-school/2027">2027 Edition</Link><Link href="/biography">Biography</Link></nav>
       <nav className="footerCol"><b>Visit</b><Link href="/visit">Plan Your Visit</Link>{featured && <Link href={`/programs/${featured.slug}`}>{featured.title}</Link>}</nav>
@@ -106,7 +111,7 @@ export function ContactSection({ s, heading = true }) {
       <p className="lead darkLead">{s.contactIntro}</p>
       <div className="contactDetails">
         <div><span>Church</span><b>{s.churchName}</b><p>{s.address}</p></div>
-        <div><span>Weekly services</span>{(s.services || []).map((x, i) => <p key={i}><b>{x.day} {x.name}</b> · {x.time}</p>)}</div>
+        <div><span>Weekly services</span>{(s.services || []).map((x, i) => <p key={i}><b>{svcLabel(x)}</b> · {x.time}</p>)}</div>
         {s.contactEmail && <div><span>Email for enquiries</span><p><a className="textLink" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p></div>}
         {s.contactPhone && <div><span>Phone</span><p><a className="textLink" href={phoneHref(s.contactPhone)}>{s.contactPhone}</a></p></div>}
       </div>

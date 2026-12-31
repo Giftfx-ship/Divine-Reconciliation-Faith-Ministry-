@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell, ProgramCard, Empty, PastorSection, ContactSection } from "../components/Site";
 import Reveal from "../components/Reveal";
+import HeroVideo from "../components/HeroVideo";
 import { listContent, listEditions } from "../lib/db";
 import { getSettings, lines } from "../lib/settings";
 import { OPEN_DOORS_STICKER } from "../lib/openDoorsImage";
@@ -27,6 +28,10 @@ export default async function Home() {
   const heroLines = lines(s.heroTitle);
   return <Shell>
     <section className="hero">
+      {s.heroVideoEnabled !== false && s.heroVideoEnabled !== "no" && s.heroVideoUrl && <>
+        <HeroVideo src={s.heroVideoUrl} />
+        <div className="heroVideoOverlay" aria-hidden="true" />
+      </>}
       <div className="heroMain">
         <p className="kicker">{s.heroKicker}</p>
         <h1>{heroLines.map((l, i) => <span key={i}>{i === heroLines.length - 1 ? <em>{l}</em> : l}{i < heroLines.length - 1 && <br />}</span>)}</h1>

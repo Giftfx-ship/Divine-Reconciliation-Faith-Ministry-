@@ -7,6 +7,7 @@ const TYPE_LABELS={programs:"Programs",lessons:"Sunday School",messages:"Message
 
 
 function SiteField({field,value,onChange,onImage}){
+ if(field.type==="toggle")return <div className="adminField"><label className="adminToggle"><input type="checkbox" checked={value!==false&&value!=="no"} onChange={e=>onChange(field.key,e.target.checked)}/><span>{field.label}</span><b>{value!==false&&value!=="no"?"ON":"OFF"}</b></label><p className="adminHelp">Tap to switch on or off, then tap Save below.</p></div>;
  if(field.type==="image")return <div className="adminField"><label>{field.label}<input type="file" accept="image/*" onChange={e=>onImage(field.key,e)}/></label>
    {value?<><img className="adminImgPreview" src={value} alt="Current upload"/><p><button type="button" className="danger" onClick={()=>onChange(field.key,"")}>Delete photo</button></p></>
    :<p className="adminHelp">No photo yet — the section shows the church logo mark until one is uploaded.</p>}</div>;
