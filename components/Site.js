@@ -74,7 +74,6 @@ export function PastorSection({ s }) {
         : <p className="lead darkLead">{s.pastorPlaceholder}</p>}
       {s.pastorPhone && <p><a className="textLink" href={`tel:${String(s.pastorPhone).replace(/[^+\d]/g, "")}`}>{s.pastorPhone}</a></p>}
       {socials.length > 0 && <p className="pastorSocials">{socials.map((x, i) => <a key={i} className="textLink" href={x.url} target="_blank" rel="noreferrer">{x.label}</a>)}</p>}
-      <Link className="btn outlineDark" href="/biography">In Loving Memory</Link>
     </div>
   </section>;
 }
