@@ -580,3 +580,51 @@ img{height:auto}
 .adminPastorPreview span{color:var(--royal);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
 .adminPastorPreview p{color:var(--muted);margin:10px 0 0}
 @media(max-width:640px){.adminPastorPreview{flex-direction:column}.adminPastorPreview img{width:100%;height:240px}}
+
+/* Admin round 2: back/cancel + arranged dope style */
+.adminShell{background:linear-gradient(180deg,var(--mist) 0,#fff 340px)}
+.adminTop{box-shadow:0 8px 28px rgba(7,28,92,.08);gap:12px}
+.adminTopSection{flex:none;background:var(--mist);border:1px solid var(--line);color:var(--navy);font-weight:850;border-radius:999px;padding:10px 18px;font-size:16px}
+.adminTopUser{color:var(--muted);flex:none}.adminTopUser b{color:var(--navy)}
+.adminBackBar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 22px;padding-bottom:18px;border-bottom:2px solid var(--mist)}
+.adminBackBar>span{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--navy)}
+.adminShell .adminBackBtn{background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:999px;padding:12px 26px;min-height:56px;box-shadow:0 6px 18px rgba(7,28,92,.10);transition:background .2s ease,color .2s ease,transform .15s ease}
+.adminShell .adminBackBtn:hover{background:var(--navy);color:#fff}
+.adminShell .adminBackBtn:active{transform:scale(.97)}
+.adminShell .adminCancelBtn{background:#fff;color:#8f0b21;border:2px solid #e5b6bd;border-radius:10px;padding:14px 26px;min-height:56px;transition:background .2s ease,border-color .2s ease,transform .15s ease}
+.adminShell .adminCancelBtn:hover{background:#fff5f6;border-color:#c8102e}
+.adminShell .adminCancelBtn:active{transform:scale(.98)}
+.adminCard,.adminHomeBlock,.adminGroup,.adminStorage{border-radius:16px;box-shadow:0 14px 38px rgba(7,28,92,.07)}
+.adminCard{border-top:4px solid var(--royal)}
+.adminHomeBlock{border:1px solid var(--line);border-top:4px solid var(--sky)}
+.adminHomeHead h2{display:flex;align-items:center;gap:10px}
+.adminBigCard{border-radius:16px;box-shadow:0 10px 28px rgba(7,28,92,.06)}
+.adminBigCard:active{transform:scale(.985)}
+.adminItem{border-radius:10px;padding-left:12px;padding-right:12px;transition:background .15s ease}
+.adminItem:hover{background:var(--mist)}
+.adminEmpty{border-radius:14px;padding:44px 28px}
+.adminToast{border-radius:16px;border:2px solid rgba(255,255,255,.35)}
+.adminSide a{border-radius:12px}
+.adminSide a.on{box-shadow:0 10px 24px rgba(7,28,92,.25)}
+.adminGroup.open{box-shadow:0 18px 42px rgba(7,28,92,.12);border-color:var(--sky)}
+.adminSaveBar{gap:12px}
+.adminLoginCard{background:#fff;border:1px solid var(--line);border-top:4px solid var(--royal);border-radius:18px;box-shadow:0 26px 60px rgba(7,28,92,.14);padding:clamp(28px,4vw,44px)}
+.adminBottomNav{display:none}
+@media(max-width:900px){
+ .adminTopUser{display:none}
+ .adminTopSection{font-size:14.5px;padding:8px 14px}
+ .adminMain{padding-bottom:130px}
+ .adminBottomNav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:90;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:2px solid var(--line);box-shadow:0 -12px 34px rgba(7,28,92,.14);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+ .adminBottomNav button{background:transparent;border:0;border-radius:12px;min-height:64px!important;padding:6px 2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:14px!important}
+ .adminBottomNav button b{font-size:24px;line-height:1}
+ .adminBottomNav button.on{background:var(--navy);color:#fff}
+ .adminToast{bottom:104px}
+ .adminSaveBar{bottom:88px}
+}
+.adminHowTo{border:2px solid var(--sky);background:var(--mist);border-radius:16px;padding:8px 28px 14px;margin:24px 0 6px;box-shadow:0 14px 38px rgba(7,28,92,.08)}
+.adminHowTo summary{font-family:var(--serif);font-size:26px;font-weight:700;color:var(--navy);cursor:pointer;padding:18px 0;min-height:56px;display:flex;align-items:center}
+.adminHowTo ol{margin:0 0 16px;padding-left:28px;display:grid;gap:14px}
+.adminHowTo li{font-size:17.5px;line-height:1.65;color:var(--ink)}
+.adminHowTo li::marker{color:var(--royal);font-weight:900}
+.adminHelpLine{background:var(--mist);border-left:4px solid var(--royal);border-radius:0 10px 10px 0;padding:14px 18px;font-size:17px;color:var(--navy)!important;margin:0 0 18px}
+@media(max-width:640px){.adminHowTo{padding:4px 20px 10px}.adminHowTo summary{font-size:22px}}

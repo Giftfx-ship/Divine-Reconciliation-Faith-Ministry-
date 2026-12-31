@@ -38,13 +38,15 @@ export default function Admin(){
  const [enquiries,setEnquiries]=useState([]);const [enqQuery,setEnqQuery]=useState("");const [enqTopic,setEnqTopic]=useState("all");const [enqStatus,setEnqStatus]=useState("all");const [enqSelected,setEnqSelected]=useState([]);const [enqOpen,setEnqOpen]=useState("");
  const [flags,setFlags]=useState({});const [site,setSite]=useState(null);const [overridden,setOverridden]=useState([]);
  const [savingGroup,setSavingGroup]=useState("");const [openGroup,setOpenGroup]=useState("");
+ const [formStart,setFormStart]=useState(EMPTY_FORM);const [editionStart,setEditionStart]=useState({year:"",title:"",description:""});
+ const [siteStart,setSiteStart]=useState(null);
 
  function note(text,isError=false){setMsg(text);setMsgError(isError);}
  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>setMsg(""),8000);return ()=>clearTimeout(t);},[msg]);
  const plainError=d=>(d&&d.error&&!/^[A-Z_]+$/.test(d.error))?d.error:"Something went wrong. Please try again.";
  async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);setStorage(d.storage||null);setFlags(d.flags||{});setSelected(s=>s.filter(id=>(d.content||[]).some(c=>c._id===id)));if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
    const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);
-   const st=await fetch("/api/settings");if(st.ok){const sd=await st.json();setSite(sd.values);setOverridden(sd.overridden||[]);}
+   const st=await fetch("/api/settings");if(st.ok){const sd=await st.json();setSite(sd.values);setSiteStart(sd.values);setOverridden(sd.overridden||[]);}
    const eq=await fetch("/api/enquiries");if(eq.ok){const ed=await eq.json();setEnquiries(ed.enquiries||[]);setEnqSelected(sel=>sel.filter(id=>(ed.enquiries||[]).some(e=>e._id===id)));}}
  useEffect(()=>{fetch("/api/auth").then(r=>r.json()).then(d=>{setUser(d.user);setLoading(false);if(d.user)load();});},[]);
  async function login(e){e.preventDefault();const fd=new FormData(e.target);
@@ -53,9 +55,9 @@ export default function Admin(){
  function pickImage(e){const file=e.target.files[0];if(!file)return;if(file.size>2500000){note("Image too large — use under 2.5MB.",true);return;}
    const reader=new FileReader();reader.onload=()=>setForm(f=>({...f,image:reader.result}));reader.readAsDataURL(file);}
  async function save(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
-   const d=await r.json().catch(()=>({}));const wasEdit=!!form._id;note(r.ok?(wasEdit?"✓ Saved successfully — your changes are now live on the website.":"✓ Published successfully — it is now live on the website."):plainError(d),!r.ok);if(r.ok){setForm(EMPTY_FORM);setSection("content");load();}}
+   const d=await r.json().catch(()=>({}));const wasEdit=!!form._id;note(r.ok?(wasEdit?"✓ Saved successfully — your changes are now live on the website.":"✓ Published successfully — it is now live on the website."):plainError(d),!r.ok);if(r.ok){setForm(EMPTY_FORM);setFormStart(EMPTY_FORM);setSection("content");load();}}
  async function saveEdition(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"edition",...edition})});
-   const d=await r.json().catch(()=>({}));note(r.ok?"✓ Sunday School year saved successfully — it is now on the website.":plainError(d),!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
+   const d=await r.json().catch(()=>({}));note(r.ok?"✓ Sunday School year saved successfully — it is now on the website.":plainError(d),!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});setEditionStart({year:"",title:"",description:""});load();}}
  async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
    const d=await r.json();note(r.ok?`✓ Success! ${d.imported} Sunday School 2026 lesson(s) brought in (${d.total} total). You can now edit them in Published items.`:plainError(d),!r.ok);if(r.ok)load();}
  async function importKind(kind,label){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind})});
@@ -106,7 +108,7 @@ export default function Admin(){
  const allEnqSelected=visibleEnquiries.length>0&&visibleEnquiries.every(e=>enqSelected.includes(e._id));
  const pastorGroup=SETTINGS_GROUPS.find(g=>g.id==="pastor");
  const biographyGroup=SETTINGS_GROUPS.find(g=>g.id==="biography");
- function addNew(type,category){setForm({...EMPTY_FORM,type,category});go("publish");}
+ function addNew(type,category){const f={...EMPTY_FORM,type,category};setForm(f);setFormStart(f);go("publish");}
  function openWebsiteGroup(id){setOpenGroup(id);go("website");}
  function typeBlock(type,title,addLabel,emptyText){const items=content.filter(c=>c.type===type);return <div className="adminHomeBlock">
    <div className="adminHomeHead"><h2>{title}</h2><button type="button" onClick={()=>addNew(type,title.replace(/s$/,""))}>⬆ {addLabel}</button></div>
@@ -114,13 +116,34 @@ export default function Admin(){
      <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
      <span className="adminItemMain"><b>{c.title}</b><small>{[c.theme,c.dateLabel||c.date,c.time,c.category].filter(Boolean).join(" · ")||"On the website"}</small></span>
      <span className="adminActions">
-      <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>✏ Edit</button>
+      <button className="ghost" onClick={()=>startEdit(c)}>✏ Edit</button>
       <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
      </span></div>)}</div>
    :<div className="adminEmpty"><b>Nothing here yet</b>{emptyText}</div>}
   </div>;}
  const nav=[["overview","🏠 Home"],["publish","⬆ Upload"],["enquiries",`✉ Enquiries${unreadEnquiries?` (${unreadEnquiries} new)`:""}`],["content","📋 Published items"],["editions","📖 Sunday School years"],["website","✏ Edit website"],["logs","🕘 Activity record"]];
  function go(id){setSection(id);window.scrollTo({top:0,behavior:"smooth"});}
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const formDirty=!same(form,formStart);
+ const editionDirty=!same(edition,editionStart);
+ function groupDirty(group){if(!site||!siteStart)return false;return group.fields.some(f=>!same(site[f.key],siteStart[f.key]));}
+ function confirmDiscard(dirty){return !dirty||confirm("Throw away your changes?\n\nYou have not saved them. Tap OK to throw them away, or Cancel to keep editing.");}
+ function startEdit(c){const f={...EMPTY_FORM,...c};setForm(f);setFormStart(f);go("publish");}
+ function cancelForm(){if(!confirmDiscard(formDirty))return;setForm(EMPTY_FORM);setFormStart(EMPTY_FORM);note("Cancelled — nothing was changed.");go("overview");}
+ function cancelEdition(){if(!confirmDiscard(editionDirty))return;const e={year:"",title:"",description:""};setEdition(e);setEditionStart(e);note("Cancelled — nothing was changed.");}
+ function cancelGroup(group){if(!confirmDiscard(groupDirty(group)))return;
+   if(siteStart)setSite(prev=>{const next={...prev};for(const f of group.fields)next[f.key]=siteStart[f.key];return next;});
+   setOpenGroup("");note("Cancelled — nothing was changed.");}
+ function cancelPastor(){if(!pastorGroup)return;if(!confirmDiscard(groupDirty(pastorGroup)))return;
+   if(siteStart)setSite(prev=>{const next={...prev};for(const f of pastorGroup.fields)next[f.key]=siteStart[f.key];return next;});
+   note("Cancelled — pastor details were not changed.");}
+ function backHome(){if(section==="publish"&&!confirmDiscard(formDirty))return;
+   if(section==="publish"){setForm(EMPTY_FORM);setFormStart(EMPTY_FORM);}
+   if(section==="website"&&openGroup){const g=SETTINGS_GROUPS.find(x=>x.id===openGroup);if(g&&!confirmDiscard(groupDirty(g)))return;
+     if(g&&siteStart)setSite(prev=>{const next={...prev};for(const f of g.fields)next[f.key]=siteStart[f.key];return next;});setOpenGroup("");}
+   go("overview");}
+ const SECTION_TITLES={overview:"🏠 Home",publish:"⬆ Upload",enquiries:"✉ Enquiries",content:"📋 Published items",editions:"📖 Sunday School years",website:"✏ Edit website",logs:"🕘 Activity record"};
+ function backBar(){return <div className="adminBackBar"><button type="button" className="adminBackBtn" onClick={backHome}>← Back to Home</button><span>{SECTION_TITLES[section]}</span></div>;}
 
  if(loading)return <div className="adminShell"><div className="adminLoginPanel" style={{minHeight:"100vh"}}><div className="adminLoginCard"><p className="kicker dark">Church Admin</p><h2>Loading…</h2></div></div></div>;
 
@@ -154,7 +177,9 @@ export default function Admin(){
   <header className="adminTop">
    <img src="/logo.svg" alt=""/>
    <div className="adminTopBrand"><strong>Divine Reconciliation Faith MIN.</strong><small>Church Admin</small></div>
-   <span style={{color:"var(--muted)"}}>Logged in as <b style={{color:"var(--navy)"}}>{user}</b></span>
+   {section!=="overview"&&<button type="button" className="adminBackBtn" onClick={backHome}>← Back</button>}
+   <span className="adminTopSection">{SECTION_TITLES[section]}</span>
+   <span className="adminTopUser">Logged in as <b>{user}</b></span>
    <a href="/"><button className="ghost" type="button">View site</button></a>
    <button type="button" onClick={logout}>Log out</button>
   </header>
@@ -169,6 +194,21 @@ export default function Admin(){
      <p className="kicker dark">Home</p>
      <h1>What do you want to do?</h1>
      <p className="adminSub">Tap one big button below. Everything you save here appears on the public website.</p>
+     <details className="adminHowTo" open>
+      <summary>📖 Read instructions before you start — tap to open or close</summary>
+      <ol>
+       <li><b>Upload a program, message or announcement:</b> tap the big <b>⬆ Upload</b> button, choose what it is, write the title and date, add a flyer picture if you have one, then tap <b>Publish</b>. When the <b>green success message</b> shows, it is live on the website.</li>
+       <li><b>Edit or delete anything:</b> find it here on Home or in <b>Published items</b>, tap <b>✏ Edit</b> to change it or <b>Delete</b> to remove it, then confirm. Deleted things cannot come back.</li>
+       <li><b>Pastor details and photo:</b> use the <b>🙏 Pastor</b> box below — upload or delete the photo, change name and story, then tap <b>✓ Save pastor</b>.</li>
+       <li><b>Biography and Sunday School:</b> add the biography from its box below. For lessons, open <b>📖 Sunday School years</b> and tap <b>Import</b> to bring the 2026 lessons in, then edit them like anything else.</li>
+       <li><b>Enquiries:</b> tap <b>✉ Enquiries</b> to read messages people sent from the website. Reply by email or phone, mark read, delete old ones.</li>
+       <li><b>Change words on the website:</b> tap <b>✏ Edit website</b>, tap one section to open it, change the words, tap <b>Save</b>. Use <b>Cancel</b> or <b>← Back</b> to leave without saving.</li>
+       <li><b>Back and Cancel:</b> every page has <b>← Back to Home</b> at the top. <b>✕ Cancel</b> throws away what you typed — it will ask you first if you changed something.</li>
+       <li><b>Green message = success.</b> Red message = something went wrong, please try again.</li>
+       <li><b>Space meters</b> at the bottom of Home show how full the databases are. Deleting old items and pictures frees space.</li>
+       <li><b>Activity record</b> shows who did what and when. When you finish, tap <b>Log out</b> at the top. <b>Never share the admin password with anybody.</b></li>
+      </ol>
+     </details>
      <div className="adminBigCards">
       <button type="button" className="adminBigCard main" onClick={()=>go("publish")}><b>⬆ Upload</b><span>Put a new program, message, announcement or lesson on the website</span></button>
       <button type="button" className="adminBigCard" onClick={()=>go("enquiries")}><b>✉ Enquiries{unreadEnquiries?` (${unreadEnquiries} new)`:""}</b><span>Read messages people sent from the website</span></button>
@@ -202,6 +242,7 @@ export default function Admin(){
        <label>Social links — one per line, like: Facebook | https://facebook.com/…<textarea rows="3" value={site.pastorSocials||""} onChange={e=>setSiteField("pastorSocials",e.target.value)} placeholder={"Facebook | https://facebook.com/yourpage"}/></label>
        <div className="adminSaveBar">
         <button type="button" className="adminBigBtn" disabled={savingGroup==="pastor"} onClick={()=>saveGroup(pastorGroup)}>{savingGroup==="pastor"?"Saving… please wait":"✓ Save pastor — put it on the website"}</button>
+        <button type="button" className="adminCancelBtn" onClick={cancelPastor}>✕ Cancel — do not change pastor</button>
         <button type="button" className="ghost" onClick={()=>resetGroup(pastorGroup)}>Delete my pastor edits — bring back original</button>
        </div>
       </>}
@@ -217,7 +258,7 @@ export default function Admin(){
         <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
         <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year].filter(Boolean).join(" · ")||"On the website"}</small></span>
         <span className="adminActions">
-         <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>✏ Edit</button>
+         <button className="ghost" onClick={()=>startEdit(c)}>✏ Edit</button>
          <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
         </span>
        </div>)}</div>
@@ -246,9 +287,10 @@ export default function Admin(){
      </div>
     </section>}
 
-    {section==="enquiries"&&<section className="adminCard" id="enquiries">
+    {section==="enquiries"&&<section className="adminCard" id="enquiries">{backBar()}
      <p className="kicker dark">Inbox</p>
      <h2>Enquiries{unreadEnquiries?` — ${unreadEnquiries} new`:""}</h2>
+     <p className="adminHelpLine">👉 Tap <b>Read</b> to open a message. <b>← Back to Home</b> above takes you back.</p>
      <p>Messages sent from the Contact form on the website. Open one to read it in full (it is then marked read). Reply using the email or phone they left. Delete old enquiries to free database space.</p>
      <div className="adminToolbar">
       <select aria-label="Filter enquiries by topic" value={enqTopic} onChange={e=>setEnqTopic(e.target.value)}>
@@ -280,6 +322,7 @@ export default function Admin(){
         </span>
        </div>
        {enqOpen===e._id&&<div className="enqDetail">
+         <p><button type="button" className="adminBackBtn" onClick={()=>setEnqOpen("")}>← Back to enquiries</button></p>
          <p className="enqMessage">{e.message}</p>
          <p className="adminHelp">From <b>{e.name}</b> · {e.contact} · {e.topic} · {new Date(e.createdAt).toLocaleString()}</p>
          <div className="row">
@@ -292,30 +335,35 @@ export default function Admin(){
       :<div className="adminEmpty"><b>{enquiries.length?"No enquiries match that filter":"No enquiries yet"}</b>{enquiries.length?"Try another topic, status or search.":"When visitors send the Contact form on the website, their messages will appear here."}</div>}
     </section>}
 
-    {section==="website"&&<section className="adminCard" id="website">
+    {section==="website"&&<section className="adminCard" id="website">{backBar()}
      <p className="kicker dark">Edit website</p>
      <h2>Change words on the website</h2>
+     <p className="adminHelpLine">👉 Tap one section to open it, change the words, tap <b>Save</b>. <b>✕ Cancel</b> closes without saving.</p>
      <p>Tap <b>Edit</b> on the part you want to change. Only that part will open. When you finish, tap the big <b>Save</b> button — the website updates at once.</p>
      {!site?<div className="adminEmpty"><b>Loading website text…</b>If this stays, check the database connection.</div>
      :SETTINGS_GROUPS.map(group=>{const edited=group.fields.some(f=>overridden.includes(f.key));const open=openGroup===group.id;return <div className={`adminGroup${open?" open":""}`} key={group.id}>
-       <button type="button" className="adminGroupHead" aria-expanded={open} onClick={()=>setOpenGroup(open?"":group.id)}>
+       <button type="button" className="adminGroupHead" aria-expanded={open} onClick={()=>open?cancelGroup(group):setOpenGroup(group.id)}>
         <h3>{group.title}</h3>{edited&&<span className="adminTag">Edited</span>}
         <span className="adminGroupToggle">{open?"Close ▲":"Edit ▼"}</span>
        </button>
        {open&&<div className="adminGroupBody">
+        <div className="adminBackBar"><button type="button" className="adminCancelBtn" onClick={()=>cancelGroup(group)}>✕ Cancel — close without saving</button></div>
         {group.fields.map(f=><SiteField key={f.key} field={f} value={site[f.key]} onChange={setSiteField} onImage={pickSiteImage}/>)}
         <div className="adminSaveBar">
          <button type="button" className="adminBigBtn" disabled={savingGroup===group.id} onClick={()=>saveGroup(group)}>{savingGroup===group.id?"Saving… please wait":`✓ Save ${group.title}`}</button>
+         <button type="button" className="adminCancelBtn" onClick={()=>cancelGroup(group)}>✕ Cancel — do not change</button>
          <button type="button" className="ghost" onClick={()=>resetGroup(group)}>Bring back original words</button>
         </div>
        </div>}
       </div>;})}
     </section>}
 
-    {section==="publish"&&<section className="adminCard" id="publish">
+    {section==="publish"&&<section className="adminCard" id="publish">{backBar()}
      <p className="kicker dark">{form._id?"Editing":"New content"}</p>
      <h2>{form._id?"Change this item":"Upload something new"}</h2>
+     <p className="adminHelpLine">👉 Fill the boxes from top to bottom, then tap the big <b>Publish</b> button. <b>✕ Cancel</b> goes back without uploading.</p>
      <p>1. Choose what it is. 2. Write the title and details. 3. Add a flyer picture if you have one. 4. Tap the big Publish button at the bottom.</p>
+     <p><button type="button" className="adminCancelBtn" onClick={cancelForm}>✕ Cancel — go back, do not {form._id?"change":"upload"}</button></p>
      <form onSubmit={save}>
       <div className="adminGrid2">
        <label>What is this?<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="programs">Programs (flyer)</option><option value="lessons">Sunday School lesson</option><option value="messages">Messages</option><option value="announcements">Announcements</option><option value="biography">Biography</option></select></label>
@@ -338,12 +386,12 @@ export default function Admin(){
       <label>Full text — everything you want to say<textarea rows="7" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
       <div className="row">
        <button className="adminBigBtn">{form._id?"✓ Save changes":"✓ Publish — put it on the website"}</button>
-       {form._id&&<button type="button" className="ghost" onClick={()=>setForm(EMPTY_FORM)}>Cancel — do not change</button>}
+       <button type="button" className="adminCancelBtn" onClick={cancelForm}>✕ Cancel — do not {form._id?"change":"upload"}</button>
       </div>
      </form>
     </section>}
 
-    {section==="editions"&&<section className="adminCard" id="editions">
+    {section==="editions"&&<section className="adminCard" id="editions">{backBar()}
      <p className="kicker dark">Sunday School</p>
      <h2>Sunday School years</h2>
      <p>The 19 Sunday School 2026 lessons are built into the site. Import them into the database to edit them here, or add a new yearly edition such as 2027.</p>
@@ -358,18 +406,18 @@ export default function Admin(){
       <label>Description<textarea rows="2" value={edition.description} onChange={e=>setEdition({...edition,description:e.target.value})}/></label>
       <div className="row">
        <button>{edition._id?"Save edition":"Add edition"}</button>
-       {edition._id&&<button type="button" className="ghost" onClick={()=>setEdition({year:"",title:"",description:""})}>Cancel editing</button>}
+       <button type="button" className="adminCancelBtn" onClick={cancelEdition}>✕ Cancel</button>
       </div>
      </form>
      {editions.length?<div className="adminList" style={{marginTop:26}}>{editions.map(e=><div className="adminItem" key={e._id}>
        <span className="adminTag">{e.year}</span>
        <span className="adminItemMain"><b>{e.title}</b><small>{e.description||"Sunday School edition"}</small></span>
-       <span className="adminActions"><button className="ghost" onClick={()=>setEdition(e)}>Edit</button><button className="danger" onClick={()=>remove(e._id,"edition")}>Delete</button></span>
+       <span className="adminActions"><button className="ghost" onClick={()=>{setEdition(e);setEditionStart(e);}}>Edit</button><button className="danger" onClick={()=>remove(e._id,"edition")}>Delete</button></span>
       </div>)}</div>
       :<div className="adminEmpty" style={{marginTop:26}}><b>No editions in the database yet</b>The built-in 2026 lessons still show on the public site. Import them above to edit.</div>}
     </section>}
 
-    {section==="content"&&<section className="adminCard" id="content">
+    {section==="content"&&<section className="adminCard" id="content">{backBar()}
      <p className="kicker dark">Library</p>
      <h2>Published items</h2>
      <p>Programs, lessons, messages, announcements and biography in the database. Edit or delete anything here.</p>
@@ -393,14 +441,14 @@ export default function Admin(){
        <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
        <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time,c.image?`image ${fmtMB(c.imageSize||(String(c.image).startsWith("data:")?c.image.length:0))}`:null].filter(Boolean).join(" · ")||"Published"}</small></span>
        <span className="adminActions">
-        <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>Edit</button>
+        <button className="ghost" onClick={()=>startEdit(c)}>Edit</button>
         <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
        </span>
       </div>)}</div>
       :<div className="adminEmpty"><b>{content.length?"Nothing matches that search":"Nothing uploaded yet"}</b>{content.length?"Try another section or search term.":"Published items will show here once you add them above."}</div>}
     </section>}
 
-    {section==="logs"&&<section className="adminCard" id="logs">
+    {section==="logs"&&<section className="adminCard" id="logs">{backBar()}
      <p className="kicker dark">Accountability</p>
      <h2>Activity record</h2>
      <p>Who published, edited, deleted or signed in — and when. Logs auto-trim to the latest 500, and you can clear them all to free space.</p>
@@ -412,5 +460,9 @@ export default function Admin(){
     </section>}
    </main>
   </div>
+  <nav className="adminBottomNav" aria-label="Admin quick menu">
+   {[["overview","🏠","Home"],["publish","⬆","Upload"],["enquiries","✉",unreadEnquiries?`Enquiries (${unreadEnquiries})`:"Enquiries"],["content","📋","Published"]].map(([id,icon,label])=>
+    <button key={id} type="button" className={section===id?"on":""} onClick={()=>id==="overview"?backHome():go(id)}><b>{icon}</b><span>{label}</span></button>)}
+  </nav>
  </div>;
 }
