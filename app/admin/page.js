@@ -104,6 +104,19 @@ export default function Admin(){
  const unreadEnquiries=enquiries.filter(e=>e.status!=="read").length;
  const visibleEnquiries=useMemo(()=>enquiries.filter(e=>(enqTopic==="all"||e.topic===enqTopic)&&(enqStatus==="all"||(enqStatus==="read"?e.status==="read":e.status!=="read"))&&(!enqQuery||`${e.name} ${e.contact} ${e.topic} ${e.message}`.toLowerCase().includes(enqQuery.toLowerCase()))),[enquiries,enqTopic,enqStatus,enqQuery]);
  const allEnqSelected=visibleEnquiries.length>0&&visibleEnquiries.every(e=>enqSelected.includes(e._id));
+ function addNew(type,category){setForm({...EMPTY_FORM,type,category});go("publish");}
+ function openWebsiteGroup(id){setOpenGroup(id);go("website");}
+ function typeBlock(type,title,addLabel,emptyText){const items=content.filter(c=>c.type===type);return <div className="adminHomeBlock">
+   <div className="adminHomeHead"><h2>{title}</h2><button type="button" onClick={()=>addNew(type,title.replace(/s$/,""))}>⬆ {addLabel}</button></div>
+   {items.length?<div className="adminList">{items.map(c=><div className="adminItem" key={c._id}>
+     <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
+     <span className="adminItemMain"><b>{c.title}</b><small>{[c.theme,c.dateLabel||c.date,c.time,c.category].filter(Boolean).join(" · ")||"On the website"}</small></span>
+     <span className="adminActions">
+      <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>✏ Edit</button>
+      <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
+     </span></div>)}</div>
+   :<div className="adminEmpty"><b>Nothing here yet</b>{emptyText}</div>}
+  </div>;}
  const nav=[["overview","🏠 Home"],["publish","⬆ Upload"],["enquiries",`✉ Enquiries${unreadEnquiries?` (${unreadEnquiries} new)`:""}`],["content","📋 Published items"],["editions","📖 Sunday School years"],["website","✏ Edit website"],["logs","🕘 Activity record"]];
  function go(id){setSection(id);window.scrollTo({top:0,behavior:"smooth"});}
 
@@ -162,17 +175,12 @@ export default function Admin(){
       <button type="button" className="adminBigCard" onClick={()=>go("website")}><b>✏ Edit website</b><span>Change words on the website — pastor, services, contact and more</span></button>
       <button type="button" className="adminBigCard" onClick={()=>go("logs")}><b>🕘 Activity record</b><span>See who did what, and when</span></button>
      </div>
-     <div className="adminHomeBlock">
-      <div className="adminHomeHead"><h2>Your programs</h2><button type="button" onClick={()=>go("publish")}>⬆ Upload new program</button></div>
-      {content.filter(c=>c.type==="programs").length?<div className="adminList">{content.filter(c=>c.type==="programs").map(c=><div className="adminItem" key={c._id}>
-        <span className="adminTag">Program</span>
-        <span className="adminItemMain"><b>{c.title}</b><small>{[c.theme,c.dateLabel||c.date,c.time,c.venue].filter(Boolean).join(" · ")||"On the website"}</small></span>
-        <span className="adminActions">
-         <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>✏ Edit</button>
-         <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
-        </span>
-       </div>)}</div>
-      :<div className="adminEmpty"><b>No programs yet</b>Tap “Upload new program” above to put your first program on the website.</div>}
+     {typeBlock("programs","Your programs","Upload new program","Tap “Upload new program” above to put your first program on the website.")}
+     {typeBlock("announcements","Announcements","Add announcement","Tap “Add announcement” above to put a notice on the website.")}
+     {typeBlock("messages","Messages","Add message","Tap “Add message” above to publish a sermon or teaching.")}
+     <div className="adminBigCards">
+      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("pastor")}><b>🙏 Pastor</b><span>Apostle Gift Nwodu — change name, story, photo, phone and social links</span></button>
+      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("biography")}><b>📜 Biography</b><span>Biography of the late Geo — change the words on the homepage and biography page</span></button>
      </div>
      <div className="adminHomeBlock">
       <div className="adminHomeHead"><h2>Latest published items</h2><button type="button" className="ghost" onClick={()=>go("content")}>See all ({content.length})</button></div>
