@@ -161,9 +161,17 @@ export default function Admin(){
       <div className="adminStat"><b>{logs.length}</b><span>Recent activity</span></div>
      </div>
      <div className="adminStorage">
-      <div className="adminStorageHead"><b>Database space</b><span>{storage?`${fmtMB(storage.totalSize)} used of 512 MB free tier`:"Usage unavailable right now"}</span></div>
-      <div className="adminStorageBar" role="img" aria-label={storage?`Database using ${fmtMB(storage.totalSize)} of 512 megabytes`:"Database usage unavailable"}><i style={{width:`${storagePct}%`}}/></div>
-      <p>{storage?<>Images/flyers stored in the database: <b>{fmtMB(storage.imageBytes)}</b> across {storage.imageCount} item(s). Deleting published content, editions or logs below permanently frees that space.</>:"Connect the database to see usage. Deleting published content, editions or logs below permanently frees space."}</p>
+      <div className="adminStorageHead"><b>{storage?.images?"Main database space":"Database space"}</b><span>{storage?`${fmtMB(storage.totalSize)} used of 512 MB free tier`:"Usage unavailable right now"}</span></div>
+      <div className="adminStorageBar" role="img" aria-label={storage?`Main database using ${fmtMB(storage.totalSize)} of 512 megabytes`:"Database usage unavailable"}><i style={{width:`${storagePct}%`}}/></div>
+      <p>{storage?(storage.images
+        ?<>Programs, lessons, enquiries, logs and website text live here. Older inline images still in this database: <b>{fmtMB(storage.imageBytes)}</b> across {storage.imageCount} item(s) — new uploads go to the images database below.</>
+        :<>Images/flyers stored in the database: <b>{fmtMB(storage.imageBytes)}</b> across {storage.imageCount} item(s). Deleting published content, editions or logs below permanently frees that space.</>)
+        :"Connect the database to see usage. Deleting published content, editions or logs below permanently frees space."}</p>
+      {storage?.images&&<>
+       <div className="adminStorageHead" style={{marginTop:18}}><b>Images database space</b><span>{storage.images.unavailable?"Usage unavailable right now":`${fmtMB(storage.images.totalSize)} used of 512 MB free tier`}</span></div>
+       <div className="adminStorageBar" role="img" aria-label={storage.images.unavailable?"Images database usage unavailable":`Images database using ${fmtMB(storage.images.totalSize)} of 512 megabytes`}><i style={{width:`${storage.images.unavailable?0:Math.min(100,Math.max(storage.images.totalSize?0.4:0,(storage.images.totalSize/storage.images.limitBytes)*100))}%`}}/></div>
+       <p>{storage.images.unavailable?"The images database is configured but could not be reached just now.":<>Flyers and photos only: <b>{fmtMB(storage.images.imageBytes)}</b> across {storage.images.imageCount} image(s). Deleting content or the pastor photo also deletes its image here.</>}</p>
+      </>}
      </div>
     </section>
 
@@ -251,7 +259,7 @@ export default function Admin(){
       </div>
       <label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})}/></label>
       <label>Flyer / image (under 2.5MB)<input type="file" accept="image/*" onChange={pickImage}/></label>
-      {form.image&&<img className="adminImgPreview" src={form.image} alt="Selected upload preview"/>}
+      {form.image&&<><img className="adminImgPreview" src={form.image} alt="Selected upload preview"/><p><button type="button" className="danger" onClick={()=>setForm(f=>({...f,image:""}))}>Remove image</button></p></>}
       <label>Short description<textarea rows="3" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
       <label>Full text<textarea rows="7" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
       <div className="row">
@@ -311,7 +319,7 @@ export default function Admin(){
      {visible.length?<div className="adminList">{visible.map(c=><div className={`adminItem${selected.includes(c._id)?" picked":""}`} key={c._id}>
        <input className="adminPick" type="checkbox" aria-label={`Select ${c.title} for deletion`} checked={selected.includes(c._id)} onChange={()=>toggleSelect(c._id)}/>
        <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
-       <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time,c.image?`image ${fmtMB(c.image.length)}`:null].filter(Boolean).join(" · ")||"Published"}</small></span>
+       <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time,c.image?`image ${fmtMB(c.imageSize||(String(c.image).startsWith("data:")?c.image.length:0))}`:null].filter(Boolean).join(" · ")||"Published"}</small></span>
        <span className="adminActions">
         <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>Edit</button>
         <button className="danger" onClick={()=>remove(c._id)}>Delete</button>

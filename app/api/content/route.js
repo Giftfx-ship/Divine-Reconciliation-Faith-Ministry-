@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {getDb,ObjectId,logActivity,seedLessons2026,seedPrograms,seedEditions,getFlags,setFlag} from "../../../lib/db";
 import {currentAdmin} from "../../../lib/auth";
+import {storeImage,deleteImages,imageRefId,isDataUrl,imagesStorageStats} from "../../../lib/imagesDb";
 const slugify=s=>String(s||"item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
 async function requireAdmin(){const user=await currentAdmin(); if(!user) throw new Error("unauthorized"); return user;}
 export async function GET(req){
@@ -11,9 +12,9 @@ export async function GET(req){
  let storage=null;
  try{ const s=await db.stats();
    let imageBytes=0,imageCount=0;
-   try{ const agg=await db.collection("content").aggregate([{$match:{image:{$type:"string",$ne:""}}},{$group:{_id:null,bytes:{$sum:{$strLenBytes:"$image"}},count:{$sum:1}}}]).toArray();
+   try{ const agg=await db.collection("content").aggregate([{$match:{image:{$regex:"^data:"}}},{$group:{_id:null,bytes:{$sum:{$strLenBytes:"$image"}},count:{$sum:1}}}]).toArray();
      if(agg[0]){imageBytes=agg[0].bytes||0;imageCount=agg[0].count||0;} }catch{}
-   storage={dataSize:s.dataSize||0,storageSize:s.storageSize||0,indexSize:s.indexSize||0,totalSize:(s.storageSize||0)+(s.indexSize||0),objects:s.objects||0,imageBytes,imageCount,limitBytes:512*1024*1024};
+   storage={dataSize:s.dataSize||0,storageSize:s.storageSize||0,indexSize:s.indexSize||0,totalSize:(s.storageSize||0)+(s.indexSize||0),objects:s.objects||0,imageBytes,imageCount,limitBytes:512*1024*1024,images:await imagesStorageStats()};
  }catch{ storage=null; }
  const flags=await getFlags(db);
  return NextResponse.json({db:true,storage,flags,content:content.map(r=>({...r,_id:String(r._id)})),editions:editions.map(r=>({...r,_id:String(r._id)}))});
@@ -55,9 +56,26 @@ export async function POST(req){
    return NextResponse.json({ok:true,imported:fresh.length,total:seedEditions.length});
  }
  if(body.image&&body.image.length>3500000)return NextResponse.json({error:"Image too large. Use an image under about 2.5MB."},{status:413});
- const doc={type:body.type,title:body.title,category:body.category||"",theme:body.theme||"",date:body.date||"",dateLabel:body.dateLabel||"",time:body.time||"",venue:body.venue||"",year:body.year?Number(body.year):undefined,lessonNumber:body.lessonNumber?Number(body.lessonNumber):undefined,description:body.description||"",body:body.body||"",image:body.image||"",slug:body.slug||slugify(body.title),updatedAt:new Date()};
- if(body._id){await db.collection("content").updateOne({_id:new ObjectId(body._id)},{$set:doc});await logActivity(user,"content_updated",`${doc.type}: ${doc.title}`);}
- else{await db.collection("content").insertOne({...doc,createdAt:new Date()});await logActivity(user,"content_created",`${doc.type}: ${doc.title}`);}
+ const existing=body._id?await db.collection("content").findOne({_id:new ObjectId(body._id)},{projection:{image:1,imageId:1,imageSize:1}}):null;
+ const oldImageId=existing?.imageId||imageRefId(existing?.image);
+ // Images go to the images-only database when configured; the main doc keeps
+ // only "/api/images/<id>" + imageId. Unchanged referenced images are kept
+ // as-is (no duplicate); cleared/replaced ones cascade-delete the old image.
+ let image=body.image||"",imageId=null,imageSize=0,newImageId=null;
+ if(isDataUrl(image)){
+   const stored=await storeImage(image,body.type||"content");
+   if(stored){image=stored.url;imageId=stored.id;imageSize=stored.size;newImageId=stored.id;}
+   else imageSize=image.length; // fallback: inline in main DB as before
+ }else if(imageRefId(image)){
+   imageId=imageRefId(image);
+   imageSize=(existing&&oldImageId===imageId)?(existing.imageSize||0):0;
+ }
+ const doc={type:body.type,title:body.title,category:body.category||"",theme:body.theme||"",date:body.date||"",dateLabel:body.dateLabel||"",time:body.time||"",venue:body.venue||"",year:body.year?Number(body.year):undefined,lessonNumber:body.lessonNumber?Number(body.lessonNumber):undefined,description:body.description||"",body:body.body||"",image,imageId,imageSize,slug:body.slug||slugify(body.title),updatedAt:new Date()};
+ try{
+   if(body._id){await db.collection("content").updateOne({_id:new ObjectId(body._id)},{$set:doc});await logActivity(user,"content_updated",`${doc.type}: ${doc.title}`);}
+   else{await db.collection("content").insertOne({...doc,createdAt:new Date()});await logActivity(user,"content_created",`${doc.type}: ${doc.title}`);}
+ }catch(e){ if(newImageId)await deleteImages([newImageId]); throw e; }
+ if(oldImageId&&oldImageId!==imageId)await deleteImages([oldImageId]);
  return NextResponse.json({ok:true,slug:doc.slug});
  }catch(e){return NextResponse.json({error:e.message==="unauthorized"?"Unauthorized":e.message},{status:e.message==="unauthorized"?401:500});}
 }
@@ -67,13 +85,15 @@ export async function DELETE(req){
  if(Array.isArray(body.ids)){ // bulk delete (published content or editions)
    const ids=[...new Set(body.ids.filter(x=>ObjectId.isValid(x)))].map(x=>new ObjectId(x));
    if(!ids.length)return NextResponse.json({error:"No valid items selected."},{status:400});
-   const existing=await db.collection(col).find({_id:{$in:ids}},{projection:{title:1,type:1}}).toArray();
+   const existing=await db.collection(col).find({_id:{$in:ids}},{projection:{title:1,type:1,image:1,imageId:1}}).toArray();
    const res=await db.collection(col).deleteMany({_id:{$in:ids}});
+   if(col==="content")await deleteImages(existing.map(r=>r.imageId||imageRefId(r.image)));
    await logActivity(user,kind==="edition"?"editions_bulk_deleted":"content_bulk_deleted",`${res.deletedCount} item(s) deleted: ${existing.slice(0,5).map(r=>r.title).join(", ")}${existing.length>5?"…":""}`);
    return NextResponse.json({ok:true,deleted:res.deletedCount});
  }
  const existing=await db.collection(col).findOne({_id:new ObjectId(id)});
  await db.collection(col).deleteOne({_id:new ObjectId(id)});
+ if(col==="content"&&existing)await deleteImages([existing.imageId||imageRefId(existing.image)]);
  await logActivity(user,kind==="edition"?"edition_deleted":"content_deleted",existing?`${existing.type||"edition"}: ${existing.title}`:id);
  return NextResponse.json({ok:true});
  }catch(e){return NextResponse.json({error:e.message==="unauthorized"?"Unauthorized":e.message},{status:e.message==="unauthorized"?401:500});}
