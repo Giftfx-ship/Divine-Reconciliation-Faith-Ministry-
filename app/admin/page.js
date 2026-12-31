@@ -1,8 +1,30 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
+import {SETTINGS_GROUPS} from "../../lib/settingsDefaults";
 
-const EMPTY_FORM={type:"programs",title:"",category:"Program",date:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""};
+const EMPTY_FORM={type:"programs",title:"",category:"Program",theme:"",date:"",dateLabel:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""};
 const TYPE_LABELS={programs:"Programs",lessons:"Sunday School",messages:"Messages",announcements:"Announcements",biography:"Biography"};
+
+
+function SiteField({field,value,onChange,onImage}){
+ if(field.type==="image")return <div className="adminField"><label>{field.label}<input type="file" accept="image/*" onChange={e=>onImage(field.key,e)}/></label>
+   {value?<><img className="adminImgPreview" src={value} alt="Current upload"/><p><button type="button" className="danger" onClick={()=>onChange(field.key,"")}>Delete photo</button></p></>
+   :<p className="adminHelp">No photo yet — the section shows the church logo mark until one is uploaded.</p>}</div>;
+ if(field.type==="rows"){const rows=Array.isArray(value)?value:[];
+   const setRow=(i,k,v)=>onChange(field.key,rows.map((r,j)=>j===i?{...r,[k]:v}:r));
+   return <div className="adminField"><span className="adminFieldLabel">{field.label}</span>
+    {rows.map((row,i)=><div className="adminRowCard" key={i}>
+      <div className="adminRowHead"><b>#{i+1} {row.title||row.name||row.q||""}</b>
+      <button type="button" className="danger" onClick={()=>onChange(field.key,rows.filter((_,j)=>j!==i))}>Delete</button></div>
+      {field.rowFields.map(([k,label])=><label key={k}>{label}{k==="text"||k==="a"||k==="description"
+        ?<textarea rows="2" value={row[k]||""} onChange={e=>setRow(i,k,e.target.value)}/>
+        :<input value={row[k]||""} onChange={e=>setRow(i,k,e.target.value)}/>}</label>)}
+    </div>)}
+    <button type="button" className="ghost" onClick={()=>onChange(field.key,[...rows,Object.fromEntries(field.rowFields.map(([k])=>[k,""]))])}>+ Add row</button>
+   </div>;}
+ if(field.type==="textarea")return <label>{field.label}<textarea rows="3" value={value||""} onChange={e=>onChange(field.key,e.target.value)}/></label>;
+ return <label>{field.label}<input value={value||""} onChange={e=>onChange(field.key,e.target.value)}/></label>;
+}
 
 export default function Admin(){
  const [user,setUser]=useState(null);const [loading,setLoading]=useState(true);
@@ -13,10 +35,13 @@ export default function Admin(){
  const [section,setSection]=useState("overview");
  const [filter,setFilter]=useState("all");const [query,setQuery]=useState("");
  const [selected,setSelected]=useState([]);const [storage,setStorage]=useState(null);
+ const [flags,setFlags]=useState({});const [site,setSite]=useState(null);const [overridden,setOverridden]=useState([]);
+ const [savingGroup,setSavingGroup]=useState("");
 
  function note(text,isError=false){setMsg(text);setMsgError(isError);}
- async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);setStorage(d.storage||null);setSelected(s=>s.filter(id=>(d.content||[]).some(c=>c._id===id)));if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
-   const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);}
+ async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);setStorage(d.storage||null);setFlags(d.flags||{});setSelected(s=>s.filter(id=>(d.content||[]).some(c=>c._id===id)));if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
+   const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);
+   const st=await fetch("/api/settings");if(st.ok){const sd=await st.json();setSite(sd.values);setOverridden(sd.overridden||[]);}}
  useEffect(()=>{fetch("/api/auth").then(r=>r.json()).then(d=>{setUser(d.user);setLoading(false);if(d.user)load();});},[]);
  async function login(e){e.preventDefault();const fd=new FormData(e.target);
    const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:fd.get("username"),password:fd.get("password")})});
@@ -29,6 +54,19 @@ export default function Admin(){
    const d=await r.json();note(r.ok?"Edition saved.":d.error,!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
  async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
    const d=await r.json();note(r.ok?`Sunday School 2026: ${d.imported} lesson(s) imported (${d.total} total). You can now edit them below.`:d.error,!r.ok);if(r.ok)load();}
+ async function importKind(kind,label){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind})});
+   const d=await r.json();note(r.ok?`${label}: ${d.imported} imported (${d.total} total). You can now edit or delete them below — deleting will not bring them back.`:d.error,!r.ok);if(r.ok)load();}
+ function setSiteField(key,value){setSite(prev=>({...prev,[key]:value}));}
+ async function saveGroup(group){if(!site)return;setSavingGroup(group.id);
+   const values={};for(const f of group.fields)values[f.key]=site[f.key];
+   const r=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({group:group.id,values})});
+   const d=await r.json().catch(()=>({}));setSavingGroup("");
+   note(r.ok?`"${group.title}" saved — the website is updated.`:(d.error||"Save failed."),!r.ok);if(r.ok)load();}
+ async function resetGroup(group){if(!confirm(`Reset "${group.title}" back to the original default text?\n\nYour edits in this section will be deleted from the database.`))return;
+   const r=await fetch("/api/settings",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({group:group.id})});
+   const d=await r.json().catch(()=>({}));note(r.ok?`"${group.title}" reset to default.`:(d.error||"Reset failed."),!r.ok);if(r.ok)load();}
+ function pickSiteImage(key,e){const file=e.target.files[0];if(!file)return;if(file.size>2500000){note("Image too large — use under 2.5MB.",true);return;}
+   const reader=new FileReader();reader.onload=()=>setSiteField(key,reader.result);reader.readAsDataURL(file);}
  async function remove(id,kind){if(!confirm("Delete this item from the database? This frees its space (including any image) and cannot be undone."))return;
    const r=await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind})});
    const d=await r.json().catch(()=>({}));note(r.ok?"Deleted from database — space freed.":(d.error||"Delete failed."),!r.ok);load();}
@@ -49,7 +87,7 @@ export default function Admin(){
  const fmtMB=b=>b==null?"—":`${(b/1048576).toFixed(b<1048576?2:1)} MB`;
  const storagePct=storage?Math.min(100,Math.max(storage.totalSize?0.4:0,(storage.totalSize/storage.limitBytes)*100)):0;
  const allVisibleSelected=visible.length>0&&visible.every(c=>selected.includes(c._id));
- const nav=[["overview","Overview"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
+ const nav=[["overview","Overview"],["website","Website text"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
  function go(id){setSection(id);document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
 
  if(loading)return <div className="adminShell"><div className="adminLoginPanel" style={{minHeight:"100vh"}}><div className="adminLoginCard"><p className="kicker dark">Church Admin</p><h2>Loading…</h2></div></div></div>;
@@ -113,6 +151,22 @@ export default function Admin(){
      </div>
     </section>
 
+
+    <section className="adminCard" id="website">
+     <p className="kicker dark">Website</p>
+     <h2>Website text &amp; sections</h2>
+     <p>Every heading, paragraph, service time, question and section on the public website can be edited here. Save a section to publish it instantly. <b>Reset to default</b> deletes your edits for that section and brings back the original text.</p>
+     {!site?<div className="adminEmpty"><b>Loading website text…</b>If this stays, check the database connection.</div>
+     :SETTINGS_GROUPS.map(group=>{const edited=group.fields.some(f=>overridden.includes(f.key));return <div className="adminGroup" key={group.id}>
+       <div className="adminGroupHead"><h3>{group.title}</h3>{edited&&<span className="adminTag">Edited</span>}</div>
+       {group.fields.map(f=><SiteField key={f.key} field={f} value={site[f.key]} onChange={setSiteField} onImage={pickSiteImage}/>)}
+       <div className="row">
+        <button type="button" disabled={savingGroup===group.id} onClick={()=>saveGroup(group)}>{savingGroup===group.id?"Saving…":`Save ${group.title}`}</button>
+        <button type="button" className="ghost" onClick={()=>resetGroup(group)}>Reset to default</button>
+       </div>
+      </div>;})}
+    </section>
+
     <section className="adminCard" id="publish">
      <p className="kicker dark">{form._id?"Editing":"New content"}</p>
      <h2>{form._id?"Edit content":"Upload / publish content"}</h2>
@@ -123,6 +177,10 @@ export default function Admin(){
        <label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
       </div>
       <label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Content title"/></label>
+      <div className="adminGrid2">
+       <label>Theme (programs)<input value={form.theme||""} onChange={e=>setForm({...form,theme:e.target.value})} placeholder="Crossing Over From Stagnation"/></label>
+       <label>Date shown on site<input value={form.dateLabel||""} onChange={e=>setForm({...form,dateLabel:e.target.value})} placeholder="Thursday 31 December 2026"/></label>
+      </div>
       <div className="adminGrid3">
        <label>Date<input value={form.date} onChange={e=>setForm({...form,date:e.target.value})} placeholder="2026-12-31"/></label>
        <label>Time<input value={form.time} onChange={e=>setForm({...form,time:e.target.value})} placeholder="9:00 PM Prompt"/></label>
@@ -144,7 +202,9 @@ export default function Admin(){
      <p className="kicker dark">Sunday School</p>
      <h2>Sunday School editions</h2>
      <p>The 19 Sunday School 2026 lessons are built into the site. Import them into the database to edit them here, or add a new yearly edition such as 2027.</p>
-     <p><button type="button" onClick={import2026}>Import Sunday School 2026 lessons</button></p>
+     <p className="row"><button type="button" onClick={import2026}>Import Sunday School 2026 lessons</button>
+      <button type="button" className="ghost" onClick={()=>importKind("import-editions","Sunday School editions")}>Import default editions (2026 &amp; 2027)</button></p>
+     <p className="adminHelp">Importing copies the built-in items into the database so you can edit or delete them. Once imported, deleting an item removes it from the website for good — it will not come back by itself.</p>
      <form onSubmit={saveEdition}>
       <div className="adminGrid2">
        <label>Year<input required value={edition.year} onChange={e=>setEdition({...edition,year:e.target.value})} placeholder="2027"/></label>
@@ -167,6 +227,9 @@ export default function Admin(){
     <section className="adminCard" id="content">
      <p className="kicker dark">Library</p>
      <h2>Published content</h2>
+     <p>Programs, lessons, messages, announcements and biography in the database. Edit or delete anything here.</p>
+     {!flags.importedPrograms&&<div className="adminNotice"><b>Cross Over Night is built into the site.</b> Import default programs to edit or delete it here.
+       <p style={{margin:"12px 0 0"}}><button type="button" onClick={()=>importKind("import-programs","Default programs")}>Import default programs</button></p></div>}
      <div className="adminToolbar">
       <select aria-label="Filter by section" value={filter} onChange={e=>setFilter(e.target.value)}>
        <option value="all">All sections</option>

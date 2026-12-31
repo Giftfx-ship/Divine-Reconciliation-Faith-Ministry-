@@ -418,3 +418,66 @@ footer{background:#fff;color:var(--muted);border-top:2px solid var(--navy)}
 .adminCheck{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--navy);cursor:pointer;margin:0}
 .adminCheck input,.adminPick{width:20px;height:20px;flex:none;accent-color:var(--royal);cursor:pointer;margin:0}
 .adminItem.picked{background:var(--mist)}
+
+/* ===== Design elevation pass (white editorial, DCM navy/royal/sky) ===== */
+.kicker{display:flex;align-items:center;gap:12px}
+.kicker:before{content:"";width:34px;height:2px;background:var(--sky);flex:none}
+.sectionHead .kicker,.declaration .kicker,.band .kicker{justify-content:flex-start}
+.hero{position:relative;border-bottom:1px solid var(--line)}
+.hero h1 em{font-style:italic;color:var(--royal)}
+.heroIndex{border-top:3px solid var(--navy);padding-top:22px}
+.indexRow{border-bottom:1px solid var(--line)}
+.indexRow span{color:var(--royal)}
+.indexRow time{color:var(--navy)}
+.btn{transition:background .25s ease,transform .25s ease,box-shadow .25s ease}
+.btn:hover{box-shadow:0 10px 24px rgba(7,28,92,.18)}
+.card:hover{transform:translateY(-4px);border-color:var(--royal);box-shadow:0 16px 34px rgba(7,28,92,.10)}
+.indexList article{transition:background .25s ease,padding-left .25s ease}
+.indexList article:hover{background:var(--mist);padding-left:14px}
+.serviceRows article{transition:background .25s ease}
+.serviceRows article:hover{background:var(--mist)}
+.editionRow,.lessonRow{transition:background .2s ease,padding-left .2s ease}
+.editionRow:hover,.lessonRow:hover{background:var(--mist);padding-left:12px}
+.faq summary{transition:color .2s ease}
+.faq summary:hover{color:var(--royal)}
+.faq details[open] summary{color:var(--navy)}
+.noticePanel{box-shadow:0 24px 48px rgba(7,28,92,.16)}
+.stickerBanner img{border-radius:8px;box-shadow:0 28px 56px rgba(7,28,92,.22)}
+.header nav a:not(.navCta):hover{color:var(--royal)}
+.reveal{transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
+.section h2{letter-spacing:-.015em}
+.bigVerse{border-left:3px solid var(--sky);padding-left:22px}
+
+/* Edge-to-edge scrolling marquee */
+.marquee{width:100vw;margin-left:calc(50% - 50vw);background:var(--navy);color:#fff;overflow:hidden;padding:14px 0}
+.marqueeTrack{display:flex;width:max-content;animation:marqueeScroll 28s linear infinite;will-change:transform}
+.marqueeTrack span{display:flex;white-space:nowrap}
+.marqueeTrack b{font-family:var(--serif);font-size:clamp(16px,2.4vw,22px);letter-spacing:.14em;font-weight:700;padding-right:.5em}
+@keyframes marqueeScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marquee:hover .marqueeTrack{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.marqueeTrack{animation:none}}
+
+/* Pastor section */
+.pastorPanel{background:var(--mist);border:1px solid var(--line);border-radius:8px;min-height:380px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pastorPhoto{width:100%;height:100%;min-height:380px;object-fit:cover;display:block}
+.pastorMark{text-align:center;padding:48px 24px}
+.pastorMark img{width:150px;height:150px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid var(--line);box-shadow:0 18px 38px rgba(7,28,92,.14)}
+.pastorMark span{display:block;margin-top:20px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;color:var(--royal)}
+.pastorTitle{font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:var(--royal);margin:-8px 0 16px}
+.pastorSocials{display:flex;gap:22px;flex-wrap:wrap}
+
+/* Admin: website settings + polish */
+.adminGroup{border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,28px);margin:18px 0;background:#fff}
+.adminGroupHead{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:18px}
+.adminGroupHead h3{font-family:var(--serif);font-size:24px;margin:0;color:var(--navy)}
+.adminField{margin:0 0 16px}
+.adminFieldLabel{display:block;font-weight:800;color:var(--navy);margin:0 0 10px}
+.adminRowCard{border:1px solid var(--line);background:var(--mist);border-radius:8px;padding:16px 18px 4px;margin:0 0 14px}
+.adminRowHead{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:10px}
+.adminRowHead b{color:var(--navy)}
+.adminRowHead button{padding:7px 14px}
+.adminHelp{color:var(--muted);font-size:14px;margin:6px 0 14px}
+.adminNotice{border:1px solid var(--sky);background:var(--mist);border-radius:8px;padding:18px 20px;margin:0 0 20px;color:var(--ink)}
+.adminCard h2{font-family:var(--serif);color:var(--navy)}
+.adminSide a{transition:background .2s ease,color .2s ease}
+@media(max-width:640px){.pastorPanel{min-height:280px}.pastorPhoto{min-height:280px}.marqueeTrack{animation-duration:20s}}

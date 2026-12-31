@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {getDb,ObjectId,logActivity,seedLessons2026} from "../../../lib/db";
+import {getDb,ObjectId,logActivity,seedLessons2026,seedPrograms,seedEditions,getFlags,setFlag} from "../../../lib/db";
 import {currentAdmin} from "../../../lib/auth";
 const slugify=s=>String(s||"item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
 async function requireAdmin(){const user=await currentAdmin(); if(!user) throw new Error("unauthorized"); return user;}
@@ -15,7 +15,8 @@ export async function GET(req){
      if(agg[0]){imageBytes=agg[0].bytes||0;imageCount=agg[0].count||0;} }catch{}
    storage={dataSize:s.dataSize||0,storageSize:s.storageSize||0,indexSize:s.indexSize||0,totalSize:(s.storageSize||0)+(s.indexSize||0),objects:s.objects||0,imageBytes,imageCount,limitBytes:512*1024*1024};
  }catch{ storage=null; }
- return NextResponse.json({db:true,storage,content:content.map(r=>({...r,_id:String(r._id)})),editions:editions.map(r=>({...r,_id:String(r._id)}))});
+ const flags=await getFlags(db);
+ return NextResponse.json({db:true,storage,flags,content:content.map(r=>({...r,_id:String(r._id)})),editions:editions.map(r=>({...r,_id:String(r._id)}))});
 }
 export async function POST(req){
  try{const user=await requireAdmin();const db=await getDb();if(!db)return NextResponse.json({error:"Database not connected. Set MONGODB_URI."},{status:503});
@@ -31,11 +32,30 @@ export async function POST(req){
    const have=new Set(existing.map(r=>r.slug));
    const fresh=seedLessons2026.filter(l=>!have.has(l.slug)).map(({seed,...l})=>({...l,createdAt:new Date(),updatedAt:new Date()}));
    if(fresh.length)await db.collection("content").insertMany(fresh);
+   await setFlag(db,"importedLessons2026");
    await logActivity(user,"lessons_imported",`Sunday School 2026: ${fresh.length} lessons imported`);
    return NextResponse.json({ok:true,imported:fresh.length,total:seedLessons2026.length});
  }
+ if(body.kind==="import-programs"){
+   const existing=await db.collection("content").find({type:"programs"},{projection:{slug:1}}).toArray();
+   const have=new Set(existing.map(r=>r.slug));
+   const fresh=seedPrograms.filter(pr=>!have.has(pr.slug)).map(({seed,...pr})=>({...pr,createdAt:new Date(),updatedAt:new Date()}));
+   if(fresh.length)await db.collection("content").insertMany(fresh);
+   await setFlag(db,"importedPrograms");
+   await logActivity(user,"programs_imported",`Default programs imported: ${fresh.length}`);
+   return NextResponse.json({ok:true,imported:fresh.length,total:seedPrograms.length});
+ }
+ if(body.kind==="import-editions"){
+   const existing=await db.collection("editions").find({},{projection:{year:1}}).toArray();
+   const have=new Set(existing.map(r=>r.year));
+   const fresh=seedEditions.filter(e=>!have.has(e.year)).map(e=>({...e,createdAt:new Date(),updatedAt:new Date()}));
+   if(fresh.length)await db.collection("editions").insertMany(fresh);
+   await setFlag(db,"importedEditions");
+   await logActivity(user,"editions_imported",`Default Sunday School editions imported: ${fresh.length}`);
+   return NextResponse.json({ok:true,imported:fresh.length,total:seedEditions.length});
+ }
  if(body.image&&body.image.length>3500000)return NextResponse.json({error:"Image too large. Use an image under about 2.5MB."},{status:413});
- const doc={type:body.type,title:body.title,category:body.category||"",date:body.date||"",time:body.time||"",venue:body.venue||"",year:body.year?Number(body.year):undefined,description:body.description||"",body:body.body||"",image:body.image||"",slug:body.slug||slugify(body.title),updatedAt:new Date()};
+ const doc={type:body.type,title:body.title,category:body.category||"",theme:body.theme||"",date:body.date||"",dateLabel:body.dateLabel||"",time:body.time||"",venue:body.venue||"",year:body.year?Number(body.year):undefined,lessonNumber:body.lessonNumber?Number(body.lessonNumber):undefined,description:body.description||"",body:body.body||"",image:body.image||"",slug:body.slug||slugify(body.title),updatedAt:new Date()};
  if(body._id){await db.collection("content").updateOne({_id:new ObjectId(body._id)},{$set:doc});await logActivity(user,"content_updated",`${doc.type}: ${doc.title}`);}
  else{await db.collection("content").insertOne({...doc,createdAt:new Date()});await logActivity(user,"content_created",`${doc.type}: ${doc.title}`);}
  return NextResponse.json({ok:true,slug:doc.slug});
