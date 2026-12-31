@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {Shell,PageHero,Empty} from "../../../../components/Site";
 import {listContent} from "../../../../lib/db";
+import {ReadingProgress} from "../../../../components/ScrollTools";
 export const dynamic="force-dynamic";
 
 function LessonBody({body}){
@@ -27,9 +28,10 @@ export default async function Lesson({params}){
     <section className="section"><Empty title="Lesson coming soon" text="This lesson is not available yet."/>
     <p><Link href={`/sunday-school/${year}`}><b>← All {year} lessons</b></Link></p></section></Shell>;
   const prev=lessons[idx-1], next=lessons[idx+1];
-  return <Shell>
+  return <Shell><ReadingProgress/>
     <PageHero kicker={`Sunday School ${year}`} title={lesson.title} text={lesson.description}/>
     <section className="section detail">
+      <div className="meta lessonMeta"><span>Sunday School {year}</span>{lesson.lessonNumber&&<span>Lesson {lesson.lessonNumber} of {lessons.length}</span>}<span>Memory verse · Meditations · Questions</span></div>
       {lesson.image&&<img src={lesson.image} alt=""/>}
       <LessonBody body={lesson.body}/>
       <div className="lessonNav">
