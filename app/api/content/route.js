@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {getDb,ObjectId,logActivity} from "../../../lib/db";
+import {getDb,ObjectId,logActivity,seedLessons2026} from "../../../lib/db";
 import {currentAdmin} from "../../../lib/auth";
 const slugify=s=>String(s||"item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
 async function requireAdmin(){const user=await currentAdmin(); if(!user) throw new Error("unauthorized"); return user;}
@@ -18,6 +18,14 @@ export async function POST(req){
    if(body._id){await db.collection("editions").updateOne({_id:new ObjectId(body._id)},{$set:doc});await logActivity(user,"edition_updated",`${doc.title} (${doc.year})`);}
    else{await db.collection("editions").insertOne({...doc,createdAt:new Date()});await logActivity(user,"edition_created",`${doc.title} (${doc.year})`);}
    return NextResponse.json({ok:true});
+ }
+ if(body.kind==="import-2026"){
+   const existing=await db.collection("content").find({type:"lessons",year:2026},{projection:{slug:1}}).toArray();
+   const have=new Set(existing.map(r=>r.slug));
+   const fresh=seedLessons2026.filter(l=>!have.has(l.slug)).map(({seed,...l})=>({...l,createdAt:new Date(),updatedAt:new Date()}));
+   if(fresh.length)await db.collection("content").insertMany(fresh);
+   await logActivity(user,"lessons_imported",`Sunday School 2026: ${fresh.length} lessons imported`);
+   return NextResponse.json({ok:true,imported:fresh.length,total:seedLessons2026.length});
  }
  if(body.image&&body.image.length>3500000)return NextResponse.json({error:"Image too large. Use an image under about 2.5MB."},{status:413});
  const doc={type:body.type,title:body.title,category:body.category||"",date:body.date||"",time:body.time||"",venue:body.venue||"",year:body.year?Number(body.year):undefined,description:body.description||"",body:body.body||"",image:body.image||"",slug:body.slug||slugify(body.title),updatedAt:new Date()};

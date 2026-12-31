@@ -17,6 +17,8 @@ export default function Admin(){
    const d=await r.json();setMsg(r.ok?"Saved and published.":d.error);if(r.ok){setForm({type:"programs",title:"",category:"Program",date:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""});load();}}
  async function saveEdition(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"edition",...edition})});
    const d=await r.json();setMsg(r.ok?"Edition saved.":d.error);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
+ async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
+   const d=await r.json();setMsg(r.ok?`Sunday School 2026: ${d.imported} lesson(s) imported (${d.total} total). You can now edit them below.`:d.error);if(r.ok)load();}
  async function remove(id,kind){if(!confirm("Delete this item?"))return;await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind})});load();}
  async function logout(){await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});setUser(null);}
  if(loading)return <div className="adminWrap"><h1>Admin</h1><p>Loading…</p></div>;
@@ -36,7 +38,7 @@ export default function Admin(){
  <label>Short description<textarea rows="3" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
  <label>Full text<textarea rows="6" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
  <button>{form._id?"Save changes":"Publish"}</button></form></section>
- <section className="panel"><h2>Sunday School editions</h2><form onSubmit={saveEdition}>
+ <section className="panel"><h2>Sunday School editions</h2><p>The 19 Sunday School 2026 lessons are built into the site. Import them into the database to edit them here.</p><p><button type="button" onClick={import2026}>Import Sunday School 2026 lessons</button></p><form onSubmit={saveEdition}>
  <label>Year<input required value={edition.year} onChange={e=>setEdition({...edition,year:e.target.value})} placeholder="2027"/></label>
  <label>Title<input required value={edition.title} onChange={e=>setEdition({...edition,title:e.target.value})} placeholder="Sunday School 2027"/></label>
  <label>Description<textarea rows="2" value={edition.description} onChange={e=>setEdition({...edition,description:e.target.value})}/></label>
