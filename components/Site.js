@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {BackToTop} from "./ScrollTools";
-import ThemeToggle from "./ThemeToggle";
 export const CHURCH="Divine Reconciliation Faith MIN.";
 export function Header(){return <header className="headerWrap">
  <div className="utilityBar">
@@ -9,7 +8,6 @@ export function Header(){return <header className="headerWrap">
  </div>
  <div className="header">
   <Link href="/" className="brand"><img src="/logo.svg" alt="Divine Reconciliation Faith Ministry logo"/><span><strong>Divine Reconciliation</strong><small>Faith MIN. · Revolution By Revelation</small></span></Link>
-  <ThemeToggle/>
   <nav aria-label="Main">
    <Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/sunday-school">Sunday School</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link><Link href="/biography">Biography</Link><Link href="/visit" className="navCta">Visit Us</Link>
   </nav>

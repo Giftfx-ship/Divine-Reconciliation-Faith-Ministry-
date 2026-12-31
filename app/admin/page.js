@@ -1,50 +1,178 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
+
+const EMPTY_FORM={type:"programs",title:"",category:"Program",date:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""};
+const TYPE_LABELS={programs:"Programs",lessons:"Sunday School",messages:"Messages",announcements:"Announcements",biography:"Biography"};
+
 export default function Admin(){
  const [user,setUser]=useState(null);const [loading,setLoading]=useState(true);
  const [content,setContent]=useState([]);const [editions,setEditions]=useState([]);const [logs,setLogs]=useState([]);
- const [msg,setMsg]=useState("");const [form,setForm]=useState({type:"programs",title:"",category:"Program",date:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""});
+ const [msg,setMsg]=useState("");const [msgError,setMsgError]=useState(false);
+ const [form,setForm]=useState(EMPTY_FORM);
  const [edition,setEdition]=useState({year:"",title:"",description:""});
- async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);if(!d.db)setMsg("Database not connected yet — set MONGODB_URI in hosting env.");}
+ const [section,setSection]=useState("overview");
+ const [filter,setFilter]=useState("all");const [query,setQuery]=useState("");
+
+ function note(text,isError=false){setMsg(text);setMsgError(isError);}
+ async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
    const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);}
  useEffect(()=>{fetch("/api/auth").then(r=>r.json()).then(d=>{setUser(d.user);setLoading(false);if(d.user)load();});},[]);
  async function login(e){e.preventDefault();const fd=new FormData(e.target);
    const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:fd.get("username"),password:fd.get("password")})});
-   const d=await r.json();if(!r.ok){setMsg(d.error);return;}setUser(d.user);load();}
- function pickImage(e){const file=e.target.files[0];if(!file)return;if(file.size>2500000){setMsg("Image too large — use under 2.5MB.");return;}
+   const d=await r.json();if(!r.ok){note(d.error,true);return;}setUser(d.user);note("");load();}
+ function pickImage(e){const file=e.target.files[0];if(!file)return;if(file.size>2500000){note("Image too large — use under 2.5MB.",true);return;}
    const reader=new FileReader();reader.onload=()=>setForm(f=>({...f,image:reader.result}));reader.readAsDataURL(file);}
  async function save(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
-   const d=await r.json();setMsg(r.ok?"Saved and published.":d.error);if(r.ok){setForm({type:"programs",title:"",category:"Program",date:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""});load();}}
+   const d=await r.json();note(r.ok?"Saved and published.":d.error,!r.ok);if(r.ok){setForm(EMPTY_FORM);load();}}
  async function saveEdition(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"edition",...edition})});
-   const d=await r.json();setMsg(r.ok?"Edition saved.":d.error);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
+   const d=await r.json();note(r.ok?"Edition saved.":d.error,!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
  async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
-   const d=await r.json();setMsg(r.ok?`Sunday School 2026: ${d.imported} lesson(s) imported (${d.total} total). You can now edit them below.`:d.error);if(r.ok)load();}
+   const d=await r.json();note(r.ok?`Sunday School 2026: ${d.imported} lesson(s) imported (${d.total} total). You can now edit them below.`:d.error,!r.ok);if(r.ok)load();}
  async function remove(id,kind){if(!confirm("Delete this item?"))return;await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind})});load();}
  async function logout(){await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});setUser(null);}
- if(loading)return <div className="adminWrap"><h1>Admin</h1><p>Loading…</p></div>;
- if(!user)return <div className="adminWrap"><div className="panel" style={{maxWidth:520,margin:"60px auto"}}><img src="/logo.svg" alt="" style={{width:90,height:90,borderRadius:"50%"}}/><h1>Church Admin</h1><p>Private login for authorised church administrators.</p>{msg&&<p style={{color:"#c8102e"}}>{msg}</p>}<form onSubmit={login}><label>Username<input name="username" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button>Log in</button></form></div></div>;
- return <div className="adminWrap"><div className="row" style={{justifyContent:"space-between"}}><div><h1>Church Admin</h1><p>Logged in as <b>{user}</b></p></div><div className="row"><a href="/"><button className="ghost">View site</button></a><button onClick={logout}>Log out</button></div></div>
- {msg&&<div className="panel">{msg}</div>}
- <section className="panel"><h2>{form._id?"Edit content":"Upload / publish content"}</h2><form onSubmit={save}>
- <label>Section<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="programs">Programs (flyer)</option><option value="lessons">Sunday School lesson</option><option value="messages">Messages</option><option value="announcements">Announcements</option><option value="biography">Biography</option></select></label>
- <label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
- <label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
- <div className="row"><label style={{flex:1}}>Date<input value={form.date} onChange={e=>setForm({...form,date:e.target.value})} placeholder="2026-12-31"/></label>
- <label style={{flex:1}}>Time<input value={form.time} onChange={e=>setForm({...form,time:e.target.value})} placeholder="9:00 PM Prompt"/></label>
- <label style={{flex:1}}>Sunday School year<input value={form.year} onChange={e=>setForm({...form,year:e.target.value})} placeholder="2026"/></label></div>
- <label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})}/></label>
- <label>Flyer / image (under 2.5MB)<input type="file" accept="image/*" onChange={pickImage}/></label>
- {form.image&&<img src={form.image} alt="" style={{maxWidth:260,borderRadius:16}}/>}
- <label>Short description<textarea rows="3" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
- <label>Full text<textarea rows="6" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
- <button>{form._id?"Save changes":"Publish"}</button></form></section>
- <section className="panel"><h2>Sunday School editions</h2><p>The 19 Sunday School 2026 lessons are built into the site. Import them into the database to edit them here.</p><p><button type="button" onClick={import2026}>Import Sunday School 2026 lessons</button></p><form onSubmit={saveEdition}>
- <label>Year<input required value={edition.year} onChange={e=>setEdition({...edition,year:e.target.value})} placeholder="2027"/></label>
- <label>Title<input required value={edition.title} onChange={e=>setEdition({...edition,title:e.target.value})} placeholder="Sunday School 2027"/></label>
- <label>Description<textarea rows="2" value={edition.description} onChange={e=>setEdition({...edition,description:e.target.value})}/></label>
- <button>{edition._id?"Save edition":"Add edition"}</button></form>
- {editions.map(e=><div className="item" key={e._id}><span><b>{e.year}</b> — {e.title}</span><span className="row"><button className="ghost" onClick={()=>setEdition(e)}>Edit</button><button className="danger" onClick={()=>remove(e._id,"edition")}>Delete</button></span></div>)}</section>
- <section className="panel"><h2>Published content</h2>{content.length?content.map(c=><div className="item" key={c._id}><span><b>{c.type}</b> — {c.title} {c.year?`(${c.year})`:""}</span><span className="row"><button className="ghost" onClick={()=>{setForm({...form,...c});window.scrollTo(0,0);}}>Edit</button><button className="danger" onClick={()=>remove(c._id)}>Delete</button></span></div>):<p>Nothing uploaded yet. Published items will show here.</p>}</section>
- <section className="panel"><h2>Activity logs</h2>{logs.length?<table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>{logs.map(l=><tr key={l._id}><td>{new Date(l.at).toLocaleString()}</td><td>{l.actor}</td><td>{l.action}</td><td>{l.detail}</td></tr>)}</tbody></table>:<p>No activity logged yet.</p>}</section>
+
+ const counts=useMemo(()=>{const c={};for(const item of content)c[item.type]=(c[item.type]||0)+1;return c;},[content]);
+ const visible=useMemo(()=>content.filter(c=>(filter==="all"||c.type===filter)&&(!query||`${c.title} ${c.category||""} ${c.year||""}`.toLowerCase().includes(query.toLowerCase()))),[content,filter,query]);
+ const nav=[["overview","Overview"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
+ function go(id){setSection(id);document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
+
+ if(loading)return <div className="adminShell"><div className="adminLoginPanel" style={{minHeight:"100vh"}}><div className="adminLoginCard"><p className="kicker dark">Church Admin</p><h2>Loading…</h2></div></div></div>;
+
+ if(!user)return <div className="adminShell"><div className="adminLogin">
+  <section className="adminLoginIntro">
+   <img src="/logo.svg" alt="Divine Reconciliation Faith Ministry logo"/>
+   <p className="kicker dark" style={{marginTop:28}}>Divine Reconciliation Faith MIN.</p>
+   <h1>Revolution<br/>By Revelation</h1>
+   <p>Private administration for programs, Sunday School lessons, messages, announcements and biography.</p>
+   <div className="adminLoginServices">
+    <div><b>Wednesday Faith Clinic</b><span>5:00 PM</span></div>
+    <div><b>Friday Bible Study</b><span>5:00 PM</span></div>
+    <div><b>Sunday Service</b><span>9:00 AM</span></div>
+   </div>
+  </section>
+  <section className="adminLoginPanel"><div className="adminLoginCard">
+   <p className="kicker dark">Authorised access</p>
+   <h2>Church Admin</h2>
+   <p>Sign in to publish and manage website content.</p>
+   {msg&&<div className={`adminMsg${msgError?" error":""}`}>{msg}</div>}
+   <form onSubmit={login}>
+    <label>Username<input name="username" required autoComplete="username" placeholder="Admin username"/></label>
+    <label>Password<input name="password" type="password" required autoComplete="current-password" placeholder="Admin password"/></label>
+    <button style={{width:"100%",padding:16}}>Log in</button>
+   </form>
+   <p style={{marginTop:22}}><a className="textLink" href="/">← Back to website</a></p>
+  </div></section>
+ </div></div>;
+
+ return <div className="adminShell">
+  <header className="adminTop">
+   <img src="/logo.svg" alt=""/>
+   <div className="adminTopBrand"><strong>Divine Reconciliation Faith MIN.</strong><small>Church Admin</small></div>
+   <span style={{color:"var(--muted)"}}>Logged in as <b style={{color:"var(--navy)"}}>{user}</b></span>
+   <a href="/"><button className="ghost" type="button">View site</button></a>
+   <button type="button" onClick={logout}>Log out</button>
+  </header>
+  <div className="adminLayout">
+   <aside className="adminSide">
+    {nav.map(([id,label])=><a key={id} href={`#${id}`} className={section===id?"on":""} onClick={e=>{e.preventDefault();go(id);}}>{label}</a>)}
+    <div className="adminSideNote">No 9 Umusedeli, Kwale, Delta State<br/><br/>Wed Faith Clinic 5pm<br/>Fri Bible Study 5pm<br/>Sun Service 9am</div>
+   </aside>
+   <main className="adminMain">
+    <section id="overview" style={{scrollMarginTop:96}}>
+     <p className="kicker dark">Overview</p>
+     <h1>Church Admin</h1>
+     <p className="adminSub">Publish programs, Sunday School lessons, messages, announcements and biography. Everything saved here appears on the public website.</p>
+     {msg&&<div className={`adminMsg${msgError?" error":""}`}>{msg}</div>}
+     <div className="adminStats">
+      <div className="adminStat"><b>{content.length}</b><span>Published items</span></div>
+      <div className="adminStat"><b>{counts.programs||0}</b><span>Programs</span></div>
+      <div className="adminStat"><b>{counts.lessons||0}</b><span>Lessons in database</span></div>
+      <div className="adminStat"><b>{editions.length}</b><span>Sunday School editions</span></div>
+      <div className="adminStat"><b>{logs.length}</b><span>Recent activity</span></div>
+     </div>
+    </section>
+
+    <section className="adminCard" id="publish">
+     <p className="kicker dark">{form._id?"Editing":"New content"}</p>
+     <h2>{form._id?"Edit content":"Upload / publish content"}</h2>
+     <p>Choose a section, add the details, and publish. Flyers and images must be under 2.5MB.</p>
+     <form onSubmit={save}>
+      <div className="adminGrid2">
+       <label>Section<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="programs">Programs (flyer)</option><option value="lessons">Sunday School lesson</option><option value="messages">Messages</option><option value="announcements">Announcements</option><option value="biography">Biography</option></select></label>
+       <label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
+      </div>
+      <label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Content title"/></label>
+      <div className="adminGrid3">
+       <label>Date<input value={form.date} onChange={e=>setForm({...form,date:e.target.value})} placeholder="2026-12-31"/></label>
+       <label>Time<input value={form.time} onChange={e=>setForm({...form,time:e.target.value})} placeholder="9:00 PM Prompt"/></label>
+       <label>Sunday School year<input value={form.year} onChange={e=>setForm({...form,year:e.target.value})} placeholder="2026"/></label>
+      </div>
+      <label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})}/></label>
+      <label>Flyer / image (under 2.5MB)<input type="file" accept="image/*" onChange={pickImage}/></label>
+      {form.image&&<img className="adminImgPreview" src={form.image} alt="Selected upload preview"/>}
+      <label>Short description<textarea rows="3" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+      <label>Full text<textarea rows="7" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
+      <div className="row">
+       <button>{form._id?"Save changes":"Publish"}</button>
+       {form._id&&<button type="button" className="ghost" onClick={()=>setForm(EMPTY_FORM)}>Cancel editing</button>}
+      </div>
+     </form>
+    </section>
+
+    <section className="adminCard" id="editions">
+     <p className="kicker dark">Sunday School</p>
+     <h2>Sunday School editions</h2>
+     <p>The 19 Sunday School 2026 lessons are built into the site. Import them into the database to edit them here, or add a new yearly edition such as 2027.</p>
+     <p><button type="button" onClick={import2026}>Import Sunday School 2026 lessons</button></p>
+     <form onSubmit={saveEdition}>
+      <div className="adminGrid2">
+       <label>Year<input required value={edition.year} onChange={e=>setEdition({...edition,year:e.target.value})} placeholder="2027"/></label>
+       <label>Title<input required value={edition.title} onChange={e=>setEdition({...edition,title:e.target.value})} placeholder="Sunday School 2027"/></label>
+      </div>
+      <label>Description<textarea rows="2" value={edition.description} onChange={e=>setEdition({...edition,description:e.target.value})}/></label>
+      <div className="row">
+       <button>{edition._id?"Save edition":"Add edition"}</button>
+       {edition._id&&<button type="button" className="ghost" onClick={()=>setEdition({year:"",title:"",description:""})}>Cancel editing</button>}
+      </div>
+     </form>
+     {editions.length?<div className="adminList" style={{marginTop:26}}>{editions.map(e=><div className="adminItem" key={e._id}>
+       <span className="adminTag">{e.year}</span>
+       <span className="adminItemMain"><b>{e.title}</b><small>{e.description||"Sunday School edition"}</small></span>
+       <span className="adminActions"><button className="ghost" onClick={()=>setEdition(e)}>Edit</button><button className="danger" onClick={()=>remove(e._id,"edition")}>Delete</button></span>
+      </div>)}</div>
+      :<div className="adminEmpty" style={{marginTop:26}}><b>No editions in the database yet</b>The built-in 2026 lessons still show on the public site. Import them above to edit.</div>}
+    </section>
+
+    <section className="adminCard" id="content">
+     <p className="kicker dark">Library</p>
+     <h2>Published content</h2>
+     <div className="adminToolbar">
+      <select aria-label="Filter by section" value={filter} onChange={e=>setFilter(e.target.value)}>
+       <option value="all">All sections</option>
+       {Object.entries(TYPE_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+      </select>
+      <input aria-label="Search published content" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search title, category or year"/>
+     </div>
+     {visible.length?<div className="adminList">{visible.map(c=><div className="adminItem" key={c._id}>
+       <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
+       <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time].filter(Boolean).join(" · ")||"Published"}</small></span>
+       <span className="adminActions">
+        <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>Edit</button>
+        <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
+       </span>
+      </div>)}</div>
+      :<div className="adminEmpty"><b>{content.length?"Nothing matches that search":"Nothing uploaded yet"}</b>{content.length?"Try another section or search term.":"Published items will show here once you add them above."}</div>}
+    </section>
+
+    <section className="adminCard" id="logs">
+     <p className="kicker dark">Accountability</p>
+     <h2>Activity logs</h2>
+     <p>Who published, edited, deleted or signed in — and when.</p>
+     {logs.length?<div className="adminTableWrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody>{logs.map(l=><tr key={l._id}><td>{new Date(l.at).toLocaleString()}</td><td>{l.actor}</td><td>{l.action}</td><td>{l.detail}</td></tr>)}</tbody></table></div>
+      :<div className="adminEmpty"><b>No activity logged yet</b>Admin actions will be recorded here.</div>}
+    </section>
+   </main>
+  </div>
  </div>;
 }
