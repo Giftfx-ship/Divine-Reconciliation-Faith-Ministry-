@@ -10,10 +10,11 @@ export async function POST(req){
  if(action==="logout"){await clearSession();return NextResponse.json({ok:true});}
  const db=await getDb(); let ok=false;
  if(db){const admin=await db.collection("admins").findOne({username});
-   if(admin) ok=verifyPassword(password,admin.passwordHash);
-   else if(process.env.ADMIN_USERNAME&&username===process.env.ADMIN_USERNAME&&process.env.ADMIN_PASSWORD&&password===process.env.ADMIN_PASSWORD){
-     await db.collection("admins").insertOne({username,passwordHash:hashPassword(password),createdAt:new Date()}); ok=true;
-   }
+   const envMatch=process.env.ADMIN_USERNAME&&username===process.env.ADMIN_USERNAME&&process.env.ADMIN_PASSWORD&&password===process.env.ADMIN_PASSWORD;
+   if(envMatch){
+     // Env password is authoritative so Dev can rotate it from Render env.
+     await db.collection("admins").updateOne({username},{$set:{passwordHash:hashPassword(password),updatedAt:new Date()}},{upsert:true}); ok=true;
+   } else if(admin) ok=verifyPassword(password,admin.passwordHash);
  } else if(process.env.ADMIN_USERNAME&&username===process.env.ADMIN_USERNAME&&password===process.env.ADMIN_PASSWORD) ok=true;
  if(!ok){rec.n++; if(rec.n>=8){rec.until=now+15*60*1000;rec.n=0;} attempts.set(ip,rec);
    await logActivity(username||"unknown","login_failed","Failed admin login attempt");
