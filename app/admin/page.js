@@ -249,7 +249,7 @@ export default function Admin(){
       </div>
       <label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Content title"/></label>
       <div className="adminGrid2">
-       <label>Theme (programs)<input value={form.theme||""} onChange={e=>setForm({...form,theme:e.target.value})} placeholder="Crossing Over From Stagnation"/></label>
+       <label>Theme (programs)<input value={form.theme||""} onChange={e=>setForm({...form,theme:e.target.value})} placeholder="Theme of the program"/></label>
        <label>Date shown on site<input value={form.dateLabel||""} onChange={e=>setForm({...form,dateLabel:e.target.value})} placeholder="Thursday 31 December 2026"/></label>
       </div>
       <div className="adminGrid3">
@@ -299,8 +299,6 @@ export default function Admin(){
      <p className="kicker dark">Library</p>
      <h2>Published content</h2>
      <p>Programs, lessons, messages, announcements and biography in the database. Edit or delete anything here.</p>
-     {!flags.importedPrograms&&<div className="adminNotice"><b>Cross Over Night is built into the site.</b> Import default programs to edit or delete it here.
-       <p style={{margin:"12px 0 0"}}><button type="button" onClick={()=>importKind("import-programs","Default programs")}>Import default programs</button></p></div>}
      <div className="adminToolbar">
       <select aria-label="Filter by section" value={filter} onChange={e=>setFilter(e.target.value)}>
        <option value="all">All sections</option>

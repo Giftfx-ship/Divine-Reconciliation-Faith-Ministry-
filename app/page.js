@@ -61,7 +61,7 @@ export default async function Home() {
         <p>{s.welcomeBody}</p>
         <Link className="btn" href="/about">About the Ministry</Link><Link className="btn outlineDark" href="/visit">Plan Your Visit</Link>
       </div>
-      {featured && <div className="noticePanel">
+      {featured ? <div className="noticePanel">
         <p className="kicker">{featured.title}</p>
         <strong>{featured.theme || featured.title}</strong>
         <dl>
@@ -70,6 +70,11 @@ export default async function Home() {
           <div><dt>Venue</dt><dd>{featured.venue}</dd></div>
         </dl>
         <Link className="textLink light" href={`/programs/${featured.slug}`}>Program details →</Link>
+      </div> : <div className="noticePanel quiet">
+        <p className="kicker dark">Programs</p>
+        <strong>{s.programsEmptyTitle}</strong>
+        <p>{s.programsEmptyText}</p>
+        <Link className="textLink" href="/programs">See programs →</Link>
       </div>}
     </section></Reveal>
 
