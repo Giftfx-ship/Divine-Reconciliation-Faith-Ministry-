@@ -18,7 +18,7 @@ export function Footer(){return <footer>
   <div className="footerBrand"><img src="/logo.svg" alt=""/><div><strong>{CHURCH}</strong><p>Revolution By Revelation</p><p>No 9 Umusedeli, Kwale, Delta State</p><p className="footerServices">Wednesday Faith Clinic · 5:00 PM<br/>Friday Bible Study · 5:00 PM<br/>Sunday Service · 9:00 AM</p></div></div>
   <nav className="footerCol"><b>Explore</b><Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link></nav>
   <nav className="footerCol"><b>Grow</b><Link href="/sunday-school">Sunday School</Link><Link href="/sunday-school/2026">2026 Lessons</Link><Link href="/sunday-school/2027">2027 Edition</Link><Link href="/biography">Biography</Link></nav>
-  <nav className="footerCol"><b>Visit</b><Link href="/visit">Plan Your Visit</Link><Link href="/programs/cross-over-night-2026">Cross Over Night</Link><Link href="/admin">Admin</Link></nav>
+  <nav className="footerCol"><b>Visit</b><Link href="/visit">Plan Your Visit</Link><Link href="/programs/cross-over-night-2026">Cross Over Night</Link></nav>
  </div>
  <div className="footerBottom">
   <p>2027 · My Year of Open Doors</p>
