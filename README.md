@@ -3,12 +3,13 @@
 Full church website with backend for drfm.us.ci. Clean routes (no .html): `/`, `/about`, `/programs`, `/programs/[slug]`, `/sunday-school`, `/sunday-school/2026`, `/sunday-school/2027`, `/biography`, `/messages`, `/announcements`, `/visit`, `/admin`.
 
 ## Stack
-Next.js (App Router) on Vercel + MongoDB Atlas (database `drfm`).
+Next.js (App Router) on Render + MongoDB Atlas (database `drfm`).
 Collections: `content` (programs/lessons/messages/announcements/biography), `editions` (Sunday School years), `admins`, `logs` (activity).
 Image uploads are stored as compressed data URLs in MongoDB with a ~2.5MB limit (no extra storage service needed).
 
-## Environment variables (set in Vercel, never commit)
-- `MONGODB_URI` — Atlas connection string for app user `drfm_app` (readWrite@drfm). Reset the app user password in Atlas and paste the full URI into Vercel env.
+## Environment variables (set in Render, never commit)
+See `.env.example` for variable names only. Real values go ONLY in Render → Environment (or a local `.env`, which is gitignored). Never commit a real `.env`, admin password, session secret, or MongoDB URI to GitHub — anyone with repo access could read them.
+- `MONGODB_URI` — Atlas connection string for app user `drfm_app` (readWrite@drfm). Reset the app user password in Atlas and paste the full URI into Render env.
 - `MONGODB_DB=drfm`
 - `ADMIN_USERNAME` — first admin username (seeded into `admins` with scrypt hash on first login)
 - `ADMIN_PASSWORD` — first admin password
