@@ -11,7 +11,7 @@ export default async function Edition({params}){
     <PageHero kicker="Sunday School" title={ed?ed.title:`Sunday School ${year}`} text={ed?ed.description:""}/>
     <section className="section">
       {lessons.length
-        ? <><p className="lead darkLead">{lessons.length} lesson{lessons.length===1?"":"s"} — tap any lesson to read it in full: memory verse, meditations, conclusion and questions.</p>
+        ? <><p className="lead darkLead">{lessons.length} lesson{lessons.length===1?"":"s"}, tap any lesson to read it in full: memory verse, meditations, conclusion and questions.</p>
           <div className="lessonList">{lessons.map(l=>
             <Link className="lessonRow" key={l._id||l.slug} href={`/sunday-school/${year}/${l.slug}`}>
               <span className="lessonNum">{l.lessonNumber?String(l.lessonNumber).padStart(2,"0"):"✦"}</span>

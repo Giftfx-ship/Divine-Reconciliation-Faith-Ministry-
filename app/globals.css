@@ -641,3 +641,10 @@ img{height:auto}
 .adminToggle input{width:34px;height:34px;flex:none;accent-color:var(--royal);cursor:pointer;margin:0}
 .adminToggle span{flex:1;font-weight:800;color:var(--navy);font-size:18px;line-height:1.4}
 .adminToggle b{flex:none;background:var(--navy);color:#fff;border-radius:999px;padding:8px 20px;font-size:16px;letter-spacing:.08em}
+
+/* antislop pass 2026-12-31: R-39 pointer affordance, R-40 reserved image space */
+a[href],button,summary,select,label{cursor:pointer}
+button:disabled{cursor:not-allowed}
+.card img{aspect-ratio:16/10;object-fit:cover;width:100%}
+.detail>img{aspect-ratio:16/10;object-fit:cover;width:100%}
+.adminBottomNav button span{font-size:16px;font-weight:800}

@@ -15,7 +15,7 @@ export default function ContactForm({ heading, text, successText }) {
       contact: fd.get("contact"),
       topic: fd.get("topic"),
       message: fd.get("message"),
-      website: fd.get("website"), // honeypot — humans never see/fill this
+      website: fd.get("website"), // honeypot, humans never see/fill this
     };
     setState("sending"); setError("");
     try {
@@ -30,7 +30,7 @@ export default function ContactForm({ heading, text, successText }) {
       e.target.reset();
     } catch {
       setState("error");
-      setError("Your enquiry could not be sent — please check your connection and try again, or visit us in person at No 9 Umusedeli, Kwale.");
+      setError("Your enquiry could not be sent, please check your connection and try again, or visit us in person at No 9 Umusedeli, Kwale.");
     }
   }
 

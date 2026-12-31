@@ -32,7 +32,7 @@ export default async function Lesson({params}){
     <PageHero kicker={`Sunday School ${year}`} title={lesson.title} text={lesson.description}/>
     <section className="section detail">
       <div className="meta lessonMeta"><span>Sunday School {year}</span>{lesson.lessonNumber&&<span>Lesson {lesson.lessonNumber} of {lessons.length}</span>}<span>Memory verse · Meditations · Questions</span></div>
-      {lesson.image&&<img src={lesson.image} alt=""/>}
+      {lesson.image&&<img src={lesson.image} alt={lesson.title}/>}
       <LessonBody body={lesson.body}/>
       <div className="lessonNav">
         <span>{prev&&<Link href={`/sunday-school/${year}/${prev.slug}`}><b>← {prev.title}</b></Link>}</span>

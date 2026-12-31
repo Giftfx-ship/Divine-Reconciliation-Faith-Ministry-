@@ -2,7 +2,7 @@ import { getImage, parseDataUrl } from "../../../../lib/imagesDb";
 import { ObjectId } from "../../../../lib/db";
 
 // Public: site images (flyers, pastor photo) are meant to be seen.
-// Ids are immutable — replacing an image creates a new id — so cache hard.
+// Ids are immutable, replacing an image creates a new id, so cache hard.
 export async function GET(req, { params }) {
   const { id } = await params;
   if (!ObjectId.isValid(id)) return new Response("Not found", { status: 404 });

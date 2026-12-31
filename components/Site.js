@@ -36,7 +36,7 @@ export async function Footer() {
   return <footer>
     <div className="footerMain">
       <div className="footerBrand"><img src="/logo.svg" alt="" /><div><strong>{s.churchName}</strong><p>{s.tagline}</p><p>{s.address}</p><p className="footerServices">{(s.services || []).map((x, i) => <span key={i}>{svcLabel(x)} · {x.time}{i < s.services.length - 1 && <br />}</span>)}</p></div></div>
-      <nav className="footerCol"><b>Explore</b><Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link></nav>
+      <nav className="footerCol"><b>Pages</b><Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link></nav>
       <nav className="footerCol"><b>Grow</b><Link href="/sunday-school">Sunday School</Link><Link href="/sunday-school/2026">2026 Lessons</Link><Link href="/sunday-school/2027">2027 Edition</Link><Link href="/biography">Biography</Link></nav>
       <nav className="footerCol"><b>Visit</b><Link href="/visit">Plan Your Visit</Link>{featured && <Link href={`/programs/${featured.slug}`}>{featured.title}</Link>}</nav>
       <div className="footerCol"><b>Contact</b><span>{s.address}</span>{s.contactEmail && <a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>}{s.contactPhone && <a href={phoneHref(s.contactPhone)}>{s.contactPhone}</a>}<Link href="/contact">Send an enquiry →</Link></div>
@@ -58,7 +58,7 @@ export function Empty({ title, text }) {
   </div>;
 }
 export function ProgramCard({ p }) {
-  return <Link className="card" href={`/programs/${p.slug}`}>{p.image && <img src={p.image} alt="" />}<div><small>{p.category || "Program"}</small><h3>{p.title}</h3><p>{p.dateLabel || p.date} {p.time && `· ${p.time}`}</p><p>{p.description}</p><b>View program →</b></div></Link>;
+  return <Link className="card" href={`/programs/${p.slug}`}>{p.image && <img src={p.image} alt={`${p.title} flyer`} />}<div><small>{p.category || "Program"}</small><h3>{p.title}</h3><p>{p.dateLabel || p.date} {p.time && `· ${p.time}`}</p><p>{p.description}</p><b>View program →</b></div></Link>;
 }
 export function PastorSection({ s }) {
   const socials = lines(s.pastorSocials).map(l => {
@@ -116,7 +116,7 @@ export function ContactSection({ s, heading = true }) {
         {s.contactPhone && <div><span>Phone</span><p><a className="textLink" href={phoneHref(s.contactPhone)}>{s.contactPhone}</a></p></div>}
       </div>
       {hasDirect && <div className="contactButtons">
-        {s.contactEmail && <a className="btn" href={`mailto:${s.contactEmail}?subject=${encodeURIComponent("Enquiry — Divine Reconciliation Faith MIN.")}`}>Email us for enquiries</a>}
+        {s.contactEmail && <a className="btn" href={`mailto:${s.contactEmail}?subject=${encodeURIComponent("Enquiry: Divine Reconciliation Faith MIN.")}`}>Email us for enquiries</a>}
         {wa && <a className="btn outlineDark" href={wa} target="_blank" rel="noreferrer">WhatsApp us</a>}
         {s.contactPhone && <a className="btn outlineDark" href={phoneHref(s.contactPhone)}>Call us</a>}
       </div>}

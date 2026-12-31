@@ -4,7 +4,7 @@ import Reveal from "../../components/Reveal";
 import { getSettings } from "../../lib/settings";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Contact & Enquiries — Divine Reconciliation Faith MIN., Kwale",
+  title: "Contact & Enquiries: Divine Reconciliation Faith MIN., Kwale",
   description: "Contact Divine Reconciliation Faith MIN., No 9 Umusedeli, Kwale, Delta State. Send an enquiry or prayer request, or worship with us: Wednesday Faith Clinic 5pm, Friday Bible Study 5pm, Sunday Service 9am.",
 };
 

@@ -111,7 +111,7 @@ export default async function Home() {
     <section className="declaration"><Reveal><div className="section">
       <div className="sectionHead light"><p className="kicker">{s.declarationKicker}</p><h2>{s.declarationHeading}</h2></div>
       <figure className="stickerBanner">
-        <img src={OPEN_DOORS_STICKER} alt="2027 My Year of Open Doors — Divine Reconciliation Faith MIN. sticker, Psalms 24:9-10" width="1440" height="863" loading="lazy" />
+        <img src={OPEN_DOORS_STICKER} alt="2027 My Year of Open Doors: Divine Reconciliation Faith MIN. sticker, Psalms 24:9-10" width="1440" height="863" loading="lazy" />
         <figcaption>{s.declarationCaption}</figcaption>
       </figure>
       <div className="declarationVerses">
@@ -122,7 +122,7 @@ export default async function Home() {
 
     {featured && <Reveal><section className="section">
       <div className="sectionHead"><p className="kicker dark">Latest Program</p><h2>{featured.title}</h2>
-        <p className="lead darkLead">{featured.dateLabel || featured.date} · {featured.time}{featured.theme ? ` — Theme: ${featured.theme}` : ""}</p></div>
+        <p className="lead darkLead">{featured.dateLabel || featured.date} · {featured.time}{featured.theme ? `: Theme: ${featured.theme}` : ""}</p></div>
       <div className="grid">{programs.slice(0, 3).map(p => <ProgramCard key={p.slug} p={p} />)}</div>
     </section></Reveal>}
 
@@ -191,11 +191,6 @@ export default async function Home() {
 
 
     <Reveal><section className="section split">
-      <div>
-        <p className="kicker dark">Testimonies</p><h2>{s.testimoniesHeading}</h2>
-        <p className="lead darkLead">{s.testimoniesLead}</p>
-        <Empty title={s.testimoniesEmptyTitle} text={s.testimoniesEmptyText} />
-      </div>
       <div>
         <p className="kicker dark">Give</p><h2>{s.giveHeading}</h2>
         <p className="lead darkLead">{s.giveText}</p>

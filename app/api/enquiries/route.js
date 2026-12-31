@@ -16,7 +16,7 @@ export async function POST(req) {
   let body;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Please fill in the form and try again." }, { status: 400 }); }
 
-  // Honeypot: bots fill the hidden field — pretend success, store nothing.
+  // Honeypot: bots fill the hidden field, pretend success, store nothing.
   if (clean(body.website, 200)) return NextResponse.json({ ok: true });
 
   const name = clean(body.name, 100);
@@ -27,9 +27,9 @@ export async function POST(req) {
   if (name.length < 2) return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
   if (!contact) return NextResponse.json({ error: "Please enter an email address or phone number so the church can reply." }, { status: 400 });
   if (contact.includes("@")) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) return NextResponse.json({ error: "That email address does not look complete — please check it." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact)) return NextResponse.json({ error: "That email address does not look complete, please check it." }, { status: 400 });
   } else if (contact.replace(/\D/g, "").length < 7) {
-    return NextResponse.json({ error: "That phone number looks too short — please check it." }, { status: 400 });
+    return NextResponse.json({ error: "That phone number looks too short, please check it." }, { status: 400 });
   }
   if (message.length < 3) return NextResponse.json({ error: "Please write your message." }, { status: 400 });
 
