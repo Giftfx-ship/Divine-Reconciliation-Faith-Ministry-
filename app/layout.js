@@ -1,0 +1,3 @@
+import "./globals.css";
+export const metadata={title:"Divine Reconciliation Faith MIN. — Revolution By Revelation",description:"Divine Reconciliation Faith MIN., No 9 Umusedeli, Kwale, Delta State. 2027: My Year of Open Door.",icons:{icon:"/logo.svg"}};
+export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>}

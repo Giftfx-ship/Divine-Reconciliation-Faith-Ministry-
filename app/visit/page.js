@@ -1,0 +1,2 @@
+import {Shell,PageHero} from "../../components/Site";
+export default function Visit(){return <Shell><PageHero kicker="Visit Us" title="You are welcome here" text="Join us at Divine Reconciliation Faith MIN."/><section className="section split"><div><h2>Find us</h2><p className="lead">No 9 Umusedeli,<br/>Kwale, Delta State</p><p>Program dates and times are posted on the Programs page as they are announced.</p><a className="btn" href="/programs">See Programs</a></div><img src="/logo.svg" alt="Church logo"/></section></Shell>}

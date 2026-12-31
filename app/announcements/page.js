@@ -1,0 +1,4 @@
+import {Shell,PageHero,Empty} from "../../components/Site";
+import {listContent} from "../../lib/db";
+export const dynamic="force-dynamic";
+export default async function Page(){const rows=await listContent("announcements");return <Shell><PageHero kicker="Announcements" title="Announcements"/><section className="section">{rows.length?<div className="grid">{rows.map(r=><article className="card" key={r._id||r.title}>{r.image&&<img src={r.image} alt=""/>}<div><small>{r.date||"Announcements"}</small><h3>{r.title}</h3><p>{r.description}</p>{r.body&&<p>{r.body}</p>}</div></article>)}</div>:<Empty title="Announcements coming soon" text="New announcements will appear here once they are uploaded."/>}</section></Shell>}
