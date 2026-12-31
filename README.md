@@ -20,7 +20,7 @@ Without `MONGODB_URI` the public site still renders with seed/empty states; admi
 Private login at `/admin`: upload program flyers, Sunday School editions/lessons, messages, announcements, biography; edit/delete; activity logs show who/what/when.
 
 ## Deploy on Render (Dev deploys himself)
-1. Render Dashboard → New → Web Service → connect GitHub repo `Giftfx-ship/drfm-website`.
+1. Render Dashboard → New → Web Service → connect GitHub repo `Giftfx-ship/Divine-Reconciliation-Faith-Ministry-`.
 2. Runtime: Node. Build command: `npm install && npm run build`. Start command: `npm start`.
    (Or use the included `render.yaml` Blueprint.)
 3. Add environment variables in Render (never commit secrets):
