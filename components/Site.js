@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BackToTop } from "./ScrollTools";
 import { getSettings, lines, paragraphs } from "../lib/settings";
 import { listContent } from "../lib/db";
+import ContactForm from "./ContactForm";
 export const CHURCH = "Divine Reconciliation Faith MIN.";
 
 function shortTime(t) {
@@ -18,7 +19,7 @@ export async function Header() {
     <div className="header">
       <Link href="/" className="brand"><img src="/logo.svg" alt="Divine Reconciliation Faith Ministry logo" /><span><strong>{s.brandLine1}</strong><small>{s.brandLine2}</small></span></Link>
       <nav aria-label="Main">
-        <Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/sunday-school">Sunday School</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link><Link href="/biography">Biography</Link><Link href="/visit" className="navCta">Visit Us</Link>
+        <Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/sunday-school">Sunday School</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link><Link href="/biography">Biography</Link><Link href="/contact">Contact</Link><Link href="/visit" className="navCta">Visit Us</Link>
       </nav>
     </div>
   </header>;
@@ -33,6 +34,7 @@ export async function Footer() {
       <nav className="footerCol"><b>Explore</b><Link href="/about">About</Link><Link href="/programs">Programs</Link><Link href="/messages">Messages</Link><Link href="/announcements">Announcements</Link></nav>
       <nav className="footerCol"><b>Grow</b><Link href="/sunday-school">Sunday School</Link><Link href="/sunday-school/2026">2026 Lessons</Link><Link href="/sunday-school/2027">2027 Edition</Link><Link href="/biography">Biography</Link></nav>
       <nav className="footerCol"><b>Visit</b><Link href="/visit">Plan Your Visit</Link>{featured && <Link href={`/programs/${featured.slug}`}>{featured.title}</Link>}</nav>
+      <div className="footerCol"><b>Contact</b><span>{s.address}</span>{s.contactEmail && <a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>}{s.contactPhone && <a href={phoneHref(s.contactPhone)}>{s.contactPhone}</a>}<Link href="/contact">Send an enquiry →</Link></div>
     </div>
     <div className="footerBottom">
       <p>{s.footerTheme}</p>
@@ -75,5 +77,44 @@ export function PastorSection({ s }) {
       {s.pastorPhone && <p><a className="textLink" href={`tel:${String(s.pastorPhone).replace(/[^+\d]/g, "")}`}>{s.pastorPhone}</a></p>}
       {socials.length > 0 && <p className="pastorSocials">{socials.map((x, i) => <a key={i} className="textLink" href={x.url} target="_blank" rel="noreferrer">{x.label}</a>)}</p>}
     </div>
+  </section>;
+}
+
+export function phoneHref(v) {
+  const raw = String(v || "").trim();
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  if (raw.startsWith("+")) return `tel:+${digits}`;
+  if (/^0\d{10}$/.test(digits)) return `tel:+234${digits.slice(1)}`;
+  return `tel:${digits}`;
+}
+export function whatsappHref(v) {
+  const raw = String(v || "").trim();
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const digits = raw.replace(/\D/g, "");
+  return digits ? `https://wa.me/${digits}` : "";
+}
+export function ContactSection({ s, heading = true }) {
+  const wa = whatsappHref(s.contactWhatsApp);
+  const hasDirect = !!(s.contactEmail || s.contactPhone || wa);
+  return <section className="section split contactSection">
+    <div>
+      <p className="kicker dark">Contact &amp; Enquiries</p>
+      {heading && <h2>{s.contactHeading}</h2>}
+      <p className="lead darkLead">{s.contactIntro}</p>
+      <div className="contactDetails">
+        <div><span>Church</span><b>{s.churchName}</b><p>{s.address}</p></div>
+        <div><span>Weekly services</span>{(s.services || []).map((x, i) => <p key={i}><b>{x.day} {x.name}</b> · {x.time}</p>)}</div>
+        {s.contactEmail && <div><span>Email for enquiries</span><p><a className="textLink" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p></div>}
+        {s.contactPhone && <div><span>Phone</span><p><a className="textLink" href={phoneHref(s.contactPhone)}>{s.contactPhone}</a></p></div>}
+      </div>
+      {hasDirect && <div className="contactButtons">
+        {s.contactEmail && <a className="btn" href={`mailto:${s.contactEmail}?subject=${encodeURIComponent("Enquiry — Divine Reconciliation Faith MIN.")}`}>Email us for enquiries</a>}
+        {wa && <a className="btn outlineDark" href={wa} target="_blank" rel="noreferrer">WhatsApp us</a>}
+        {s.contactPhone && <a className="btn outlineDark" href={phoneHref(s.contactPhone)}>Call us</a>}
+      </div>}
+    </div>
+    <ContactForm heading={s.contactFormHeading} text={s.contactFormText} successText={s.contactSuccessText} />
   </section>;
 }

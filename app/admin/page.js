@@ -35,13 +35,15 @@ export default function Admin(){
  const [section,setSection]=useState("overview");
  const [filter,setFilter]=useState("all");const [query,setQuery]=useState("");
  const [selected,setSelected]=useState([]);const [storage,setStorage]=useState(null);
+ const [enquiries,setEnquiries]=useState([]);const [enqQuery,setEnqQuery]=useState("");const [enqTopic,setEnqTopic]=useState("all");const [enqStatus,setEnqStatus]=useState("all");const [enqSelected,setEnqSelected]=useState([]);const [enqOpen,setEnqOpen]=useState("");
  const [flags,setFlags]=useState({});const [site,setSite]=useState(null);const [overridden,setOverridden]=useState([]);
  const [savingGroup,setSavingGroup]=useState("");
 
  function note(text,isError=false){setMsg(text);setMsgError(isError);}
  async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);setStorage(d.storage||null);setFlags(d.flags||{});setSelected(s=>s.filter(id=>(d.content||[]).some(c=>c._id===id)));if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
    const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);
-   const st=await fetch("/api/settings");if(st.ok){const sd=await st.json();setSite(sd.values);setOverridden(sd.overridden||[]);}}
+   const st=await fetch("/api/settings");if(st.ok){const sd=await st.json();setSite(sd.values);setOverridden(sd.overridden||[]);}
+   const eq=await fetch("/api/enquiries");if(eq.ok){const ed=await eq.json();setEnquiries(ed.enquiries||[]);setEnqSelected(sel=>sel.filter(id=>(ed.enquiries||[]).some(e=>e._id===id)));}}
  useEffect(()=>{fetch("/api/auth").then(r=>r.json()).then(d=>{setUser(d.user);setLoading(false);if(d.user)load();});},[]);
  async function login(e){e.preventDefault();const fd=new FormData(e.target);
    const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:fd.get("username"),password:fd.get("password")})});
@@ -80,6 +82,16 @@ export default function Admin(){
    if(!confirm(`Clear all ${logs.length} activity log(s) shown (and every log in the database)?\n\nThis frees space. One "logs cleared" record will be kept.`))return;
    const r=await fetch("/api/logs",{method:"DELETE"});
    const d=await r.json().catch(()=>({}));note(r.ok?`${d.cleared} log(s) cleared — space freed.`:(d.error||"Could not clear logs."),!r.ok);load();}
+ async function toggleEnquiry(e){const next=enqOpen===e._id?"":e._id;setEnqOpen(next);
+   if(next&&e.status!=="read"){await fetch("/api/enquiries",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:e._id,status:"read"})});
+     setEnquiries(list=>list.map(x=>x._id===e._id?{...x,status:"read"}:x));}}
+ async function markEnquiry(e,status){const r=await fetch("/api/enquiries",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:e._id,status})});
+   if(r.ok)setEnquiries(list=>list.map(x=>x._id===e._id?{...x,status}:x));else note("Could not update enquiry.",true);}
+ async function deleteEnquiries(ids){if(!ids.length)return;
+   if(!confirm(`Delete ${ids.length} enquiry(ies) from the database?\n\nThis permanently frees the space and cannot be undone.`))return;
+   const r=await fetch("/api/enquiries",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids})});
+   const d=await r.json().catch(()=>({}));note(r.ok?`${d.deleted} enquiry(ies) deleted — space freed.`:(d.error||"Delete failed."),!r.ok);
+   if(r.ok){setEnqSelected([]);load();}}
  async function logout(){await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});setUser(null);}
 
  const counts=useMemo(()=>{const c={};for(const item of content)c[item.type]=(c[item.type]||0)+1;return c;},[content]);
@@ -87,7 +99,10 @@ export default function Admin(){
  const fmtMB=b=>b==null?"—":`${(b/1048576).toFixed(b<1048576?2:1)} MB`;
  const storagePct=storage?Math.min(100,Math.max(storage.totalSize?0.4:0,(storage.totalSize/storage.limitBytes)*100)):0;
  const allVisibleSelected=visible.length>0&&visible.every(c=>selected.includes(c._id));
- const nav=[["overview","Overview"],["website","Website text"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
+ const unreadEnquiries=enquiries.filter(e=>e.status!=="read").length;
+ const visibleEnquiries=useMemo(()=>enquiries.filter(e=>(enqTopic==="all"||e.topic===enqTopic)&&(enqStatus==="all"||(enqStatus==="read"?e.status==="read":e.status!=="read"))&&(!enqQuery||`${e.name} ${e.contact} ${e.topic} ${e.message}`.toLowerCase().includes(enqQuery.toLowerCase()))),[enquiries,enqTopic,enqStatus,enqQuery]);
+ const allEnqSelected=visibleEnquiries.length>0&&visibleEnquiries.every(e=>enqSelected.includes(e._id));
+ const nav=[["overview","Overview"],["enquiries",`Enquiries${unreadEnquiries?` (${unreadEnquiries} new)`:""}`],["website","Website text"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
  function go(id){setSection(id);document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
 
  if(loading)return <div className="adminShell"><div className="adminLoginPanel" style={{minHeight:"100vh"}}><div className="adminLoginCard"><p className="kicker dark">Church Admin</p><h2>Loading…</h2></div></div></div>;
@@ -142,6 +157,7 @@ export default function Admin(){
       <div className="adminStat"><b>{counts.programs||0}</b><span>Programs</span></div>
       <div className="adminStat"><b>{counts.lessons||0}</b><span>Lessons in database</span></div>
       <div className="adminStat"><b>{editions.length}</b><span>Sunday School editions</span></div>
+      <div className="adminStat"><b>{unreadEnquiries}</b><span>New enquiries</span></div>
       <div className="adminStat"><b>{logs.length}</b><span>Recent activity</span></div>
      </div>
      <div className="adminStorage">
@@ -151,6 +167,53 @@ export default function Admin(){
      </div>
     </section>
 
+
+
+    <section className="adminCard" id="enquiries">
+     <p className="kicker dark">Inbox</p>
+     <h2>Enquiries{unreadEnquiries?` — ${unreadEnquiries} new`:""}</h2>
+     <p>Messages sent from the Contact form on the website. Open one to read it in full (it is then marked read). Reply using the email or phone they left. Delete old enquiries to free database space.</p>
+     <div className="adminToolbar">
+      <select aria-label="Filter enquiries by topic" value={enqTopic} onChange={e=>setEnqTopic(e.target.value)}>
+       <option value="all">All topics</option>
+       {["General enquiry","Prayer request","Visit","Programs","Sunday School","Other"].map(t=><option key={t} value={t}>{t}</option>)}
+      </select>
+      <select aria-label="Filter enquiries by status" value={enqStatus} onChange={e=>setEnqStatus(e.target.value)}>
+       <option value="all">New + read</option><option value="new">New only</option><option value="read">Read only</option>
+      </select>
+      <input aria-label="Search enquiries" value={enqQuery} onChange={e=>setEnqQuery(e.target.value)} placeholder="Search name, contact or message"/>
+     </div>
+     <div className="adminBulkBar">
+      <label className="adminCheck"><input type="checkbox" checked={allEnqSelected} disabled={!visibleEnquiries.length}
+        onChange={e=>setEnqSelected(e.target.checked?[...new Set([...enqSelected,...visibleEnquiries.map(x=>x._id)])]:enqSelected.filter(id=>!visibleEnquiries.some(x=>x._id===id)))}/>
+        Select all shown ({visibleEnquiries.length})</label>
+      <span>{enqSelected.length} selected</span>
+      {enqSelected.length>0&&<button type="button" className="ghost" onClick={()=>setEnqSelected([])}>Clear selection</button>}
+      <button type="button" className="danger" disabled={!enqSelected.length} onClick={()=>deleteEnquiries(enqSelected)}>Delete selected{enqSelected.length?` (${enqSelected.length})`:""}</button>
+     </div>
+     {visibleEnquiries.length?<div className="adminList">{visibleEnquiries.map(e=><div key={e._id}>
+       <div className={`adminItem${enqSelected.includes(e._id)?" picked":""}${e.status!=="read"?" enqNew":""}`}>
+        <input className="adminPick" type="checkbox" aria-label={`Select enquiry from ${e.name} for deletion`} checked={enqSelected.includes(e._id)}
+          onChange={()=>setEnqSelected(sel=>sel.includes(e._id)?sel.filter(x=>x!==e._id):[...sel,e._id])}/>
+        <span className="adminTag">{e.status!=="read"?"New":e.topic}</span>
+        <span className="adminItemMain"><b>{e.name} — {e.topic}</b><small>{e.contact} · {new Date(e.createdAt).toLocaleString()}</small></span>
+        <span className="adminActions">
+         <button className="ghost" onClick={()=>toggleEnquiry(e)}>{enqOpen===e._id?"Close":"Read"}</button>
+         <button className="danger" onClick={()=>deleteEnquiries([e._id])}>Delete</button>
+        </span>
+       </div>
+       {enqOpen===e._id&&<div className="enqDetail">
+         <p className="enqMessage">{e.message}</p>
+         <p className="adminHelp">From <b>{e.name}</b> · {e.contact} · {e.topic} · {new Date(e.createdAt).toLocaleString()}</p>
+         <div className="row">
+          {e.contact.includes("@")&&<a href={`mailto:${e.contact}?subject=${encodeURIComponent("Re: "+e.topic+" — Divine Reconciliation Faith MIN.")}`}><button type="button">Reply by email</button></a>}
+          <button type="button" className="ghost" onClick={()=>markEnquiry(e,e.status==="read"?"new":"read")}>{e.status==="read"?"Mark as new":"Mark as read"}</button>
+          <button type="button" className="danger" onClick={()=>deleteEnquiries([e._id])}>Delete enquiry</button>
+         </div>
+       </div>}
+      </div>)}</div>
+      :<div className="adminEmpty"><b>{enquiries.length?"No enquiries match that filter":"No enquiries yet"}</b>{enquiries.length?"Try another topic, status or search.":"When visitors send the Contact form on the website, their messages will appear here."}</div>}
+    </section>
 
     <section className="adminCard" id="website">
      <p className="kicker dark">Website</p>

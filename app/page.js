@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Shell, ProgramCard, Empty, PastorSection } from "../components/Site";
+import { Shell, ProgramCard, Empty, PastorSection, ContactSection } from "../components/Site";
 import Reveal from "../components/Reveal";
 import { listContent, listEditions } from "../lib/db";
 import { getSettings, lines } from "../lib/settings";
@@ -204,6 +204,8 @@ export default async function Home() {
         {(s.faqItems || []).map((f, i) => <details key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}
       </div>
     </section></Reveal>
+
+    <Reveal><ContactSection s={s} /></Reveal>
 
     <section className="band visitBand"><Reveal><div className="section">
       <p className="kicker">Visit Us</p><h2>{lines(s.visitBandHeading).map((l, i) => <span key={i}>{l}{i < lines(s.visitBandHeading).length - 1 && <br />}</span>)}</h2>
