@@ -75,6 +75,7 @@ export function PastorSection({ s }) {
         ? paragraphs(s.pastorBio).map((p, i) => <p key={i} className={i === 0 ? "lead darkLead" : ""}>{p}</p>)
         : <p className="lead darkLead">{s.pastorPlaceholder}</p>}
       {s.pastorPhone && <p><a className="textLink" href={`tel:${String(s.pastorPhone).replace(/[^+\d]/g, "")}`}>{s.pastorPhone}</a></p>}
+      {s.pastorWhatsApp && <p><a className="textLink" href={`https://wa.me/${String(s.pastorWhatsApp).replace(/\D/g, "").replace(/^0/, "234")}`} target="_blank" rel="noreferrer">WhatsApp: {s.pastorWhatsApp}</a></p>}
       {socials.length > 0 && <p className="pastorSocials">{socials.map((x, i) => <a key={i} className="textLink" href={x.url} target="_blank" rel="noreferrer">{x.label}</a>)}</p>}
     </div>
   </section>;

@@ -104,6 +104,8 @@ export default function Admin(){
  const unreadEnquiries=enquiries.filter(e=>e.status!=="read").length;
  const visibleEnquiries=useMemo(()=>enquiries.filter(e=>(enqTopic==="all"||e.topic===enqTopic)&&(enqStatus==="all"||(enqStatus==="read"?e.status==="read":e.status!=="read"))&&(!enqQuery||`${e.name} ${e.contact} ${e.topic} ${e.message}`.toLowerCase().includes(enqQuery.toLowerCase()))),[enquiries,enqTopic,enqStatus,enqQuery]);
  const allEnqSelected=visibleEnquiries.length>0&&visibleEnquiries.every(e=>enqSelected.includes(e._id));
+ const pastorGroup=SETTINGS_GROUPS.find(g=>g.id==="pastor");
+ const biographyGroup=SETTINGS_GROUPS.find(g=>g.id==="biography");
  function addNew(type,category){setForm({...EMPTY_FORM,type,category});go("publish");}
  function openWebsiteGroup(id){setOpenGroup(id);go("website");}
  function typeBlock(type,title,addLabel,emptyText){const items=content.filter(c=>c.type===type);return <div className="adminHomeBlock">
@@ -178,9 +180,36 @@ export default function Admin(){
      {typeBlock("programs","Your programs","Upload new program","Tap “Upload new program” above to put your first program on the website.")}
      {typeBlock("announcements","Announcements","Add announcement","Tap “Add announcement” above to put a notice on the website.")}
      {typeBlock("messages","Messages","Add message","Tap “Add message” above to publish a sermon or teaching.")}
+     <div className="adminHomeBlock">
+      <div className="adminHomeHead"><h2>🙏 Pastor — add, edit, delete, upload</h2></div>
+      {!site?<div className="adminEmpty"><b>Loading pastor details…</b></div>:<>
+       <div className="adminPastorPreview">
+        {site.pastorPhoto?<img src={site.pastorPhoto} alt="Pastor photo preview"/>:<img src="/logo.svg" alt="No pastor photo yet"/>}
+        <div><b>{site.pastorName||"Pastor name"}</b><span>{site.pastorTitle||""}</span><p>{String(site.pastorBio||site.pastorPlaceholder||"").slice(0,220)}…</p></div>
+       </div>
+       <label>Pastor photo — tap to upload or change<input type="file" accept="image/*" onChange={e=>pickSiteImage("pastorPhoto",e)}/></label>
+       {site.pastorPhoto&&<p><button type="button" className="danger" onClick={()=>{setSiteField("pastorPhoto","");note("Photo removed here — tap Save pastor below to finish deleting it from the website.");}}>Delete pastor photo</button></p>}
+       <div className="adminGrid2">
+        <label>Pastor name<input value={site.pastorName||""} onChange={e=>setSiteField("pastorName",e.target.value)} placeholder="Apostle Gift Nwodu"/></label>
+        <label>Title<input value={site.pastorTitle||""} onChange={e=>setSiteField("pastorTitle",e.target.value)} placeholder="Pastor · Divine Reconciliation Faith Ministry, Kwale"/></label>
+       </div>
+       <label>Section heading<input value={site.pastorHeading||""} onChange={e=>setSiteField("pastorHeading",e.target.value)} placeholder="Meet Our Pastor"/></label>
+       <label>About the pastor (his story)<textarea rows="6" value={site.pastorBio||""} onChange={e=>setSiteField("pastorBio",e.target.value)}/></label>
+       <div className="adminGrid2">
+        <label>Phone number<input value={site.pastorPhone||""} onChange={e=>setSiteField("pastorPhone",e.target.value)} placeholder="0806 094 3981"/></label>
+        <label>WhatsApp number<input value={site.pastorWhatsApp||""} onChange={e=>setSiteField("pastorWhatsApp",e.target.value)} placeholder="0806 094 3981"/></label>
+       </div>
+       <label>Social links — one per line, like: Facebook | https://facebook.com/…<textarea rows="3" value={site.pastorSocials||""} onChange={e=>setSiteField("pastorSocials",e.target.value)} placeholder={"Facebook | https://facebook.com/yourpage"}/></label>
+       <div className="adminSaveBar">
+        <button type="button" className="adminBigBtn" disabled={savingGroup==="pastor"} onClick={()=>saveGroup(pastorGroup)}>{savingGroup==="pastor"?"Saving… please wait":"✓ Save pastor — put it on the website"}</button>
+        <button type="button" className="ghost" onClick={()=>resetGroup(pastorGroup)}>Delete my pastor edits — bring back original</button>
+       </div>
+      </>}
+     </div>
+     {typeBlock("biography","📜 Biography (late Geo)","Add biography","Tap “Add biography” to upload the biography text and photo. It will show on the Biography page.")}
      <div className="adminBigCards">
-      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("pastor")}><b>🙏 Pastor</b><span>Apostle Gift Nwodu — change name, story, photo, phone and social links</span></button>
-      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("biography")}><b>📜 Biography</b><span>Biography of the late Geo — change the words on the homepage and biography page</span></button>
+      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("biography")}><b>📜 Biography words</b><span>Change biography headings and coming-soon words</span></button>
+      <button type="button" className="adminBigCard" onClick={()=>openWebsiteGroup("contact")}><b>📩 Contact &amp; email</b><span>Change enquiry email, phone and WhatsApp shown on the website</span></button>
      </div>
      <div className="adminHomeBlock">
       <div className="adminHomeHead"><h2>Latest published items</h2><button type="button" className="ghost" onClick={()=>go("content")}>See all ({content.length})</button></div>
