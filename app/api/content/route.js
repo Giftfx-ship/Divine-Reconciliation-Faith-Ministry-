@@ -8,7 +8,14 @@ export async function GET(req){
  const db=await getDb(); if(!db)return NextResponse.json({content:[],editions:[],db:false});
  const content=await db.collection("content").find({}).sort({createdAt:-1}).limit(200).toArray();
  const editions=await db.collection("editions").find({}).sort({year:1}).toArray();
- return NextResponse.json({db:true,content:content.map(r=>({...r,_id:String(r._id)})),editions:editions.map(r=>({...r,_id:String(r._id)}))});
+ let storage=null;
+ try{ const s=await db.stats();
+   let imageBytes=0,imageCount=0;
+   try{ const agg=await db.collection("content").aggregate([{$match:{image:{$type:"string",$ne:""}}},{$group:{_id:null,bytes:{$sum:{$strLenBytes:"$image"}},count:{$sum:1}}}]).toArray();
+     if(agg[0]){imageBytes=agg[0].bytes||0;imageCount=agg[0].count||0;} }catch{}
+   storage={dataSize:s.dataSize||0,storageSize:s.storageSize||0,indexSize:s.indexSize||0,totalSize:(s.storageSize||0)+(s.indexSize||0),objects:s.objects||0,imageBytes,imageCount,limitBytes:512*1024*1024};
+ }catch{ storage=null; }
+ return NextResponse.json({db:true,storage,content:content.map(r=>({...r,_id:String(r._id)})),editions:editions.map(r=>({...r,_id:String(r._id)}))});
 }
 export async function POST(req){
  try{const user=await requireAdmin();const db=await getDb();if(!db)return NextResponse.json({error:"Database not connected. Set MONGODB_URI."},{status:503});
@@ -36,10 +43,18 @@ export async function POST(req){
 }
 export async function DELETE(req){
  try{const user=await requireAdmin();const db=await getDb();if(!db)return NextResponse.json({error:"Database not connected."},{status:503});
- const {id,kind}=await req.json();const col=kind==="edition"?"editions":"content";
+ const body=await req.json();const {id,kind}=body;const col=kind==="edition"?"editions":"content";
+ if(Array.isArray(body.ids)){ // bulk delete (published content or editions)
+   const ids=[...new Set(body.ids.filter(x=>ObjectId.isValid(x)))].map(x=>new ObjectId(x));
+   if(!ids.length)return NextResponse.json({error:"No valid items selected."},{status:400});
+   const existing=await db.collection(col).find({_id:{$in:ids}},{projection:{title:1,type:1}}).toArray();
+   const res=await db.collection(col).deleteMany({_id:{$in:ids}});
+   await logActivity(user,kind==="edition"?"editions_bulk_deleted":"content_bulk_deleted",`${res.deletedCount} item(s) deleted: ${existing.slice(0,5).map(r=>r.title).join(", ")}${existing.length>5?"…":""}`);
+   return NextResponse.json({ok:true,deleted:res.deletedCount});
+ }
  const existing=await db.collection(col).findOne({_id:new ObjectId(id)});
  await db.collection(col).deleteOne({_id:new ObjectId(id)});
  await logActivity(user,kind==="edition"?"edition_deleted":"content_deleted",existing?`${existing.type||"edition"}: ${existing.title}`:id);
  return NextResponse.json({ok:true});
- }catch(e){return NextResponse.json({error:e.message},{status:401});}
+ }catch(e){return NextResponse.json({error:e.message==="unauthorized"?"Unauthorized":e.message},{status:e.message==="unauthorized"?401:500});}
 }

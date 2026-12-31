@@ -12,9 +12,10 @@ export default function Admin(){
  const [edition,setEdition]=useState({year:"",title:"",description:""});
  const [section,setSection]=useState("overview");
  const [filter,setFilter]=useState("all");const [query,setQuery]=useState("");
+ const [selected,setSelected]=useState([]);const [storage,setStorage]=useState(null);
 
  function note(text,isError=false){setMsg(text);setMsgError(isError);}
- async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
+ async function load(){const r=await fetch("/api/content");if(r.ok){const d=await r.json();setContent(d.content||[]);setEditions(d.editions||[]);setStorage(d.storage||null);setSelected(s=>s.filter(id=>(d.content||[]).some(c=>c._id===id)));if(!d.db)note("Database not connected yet — set MONGODB_URI in hosting env.",true);}
    const l=await fetch("/api/logs");if(l.ok)setLogs((await l.json()).logs||[]);}
  useEffect(()=>{fetch("/api/auth").then(r=>r.json()).then(d=>{setUser(d.user);setLoading(false);if(d.user)load();});},[]);
  async function login(e){e.preventDefault();const fd=new FormData(e.target);
@@ -28,11 +29,26 @@ export default function Admin(){
    const d=await r.json();note(r.ok?"Edition saved.":d.error,!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});load();}}
  async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
    const d=await r.json();note(r.ok?`Sunday School 2026: ${d.imported} lesson(s) imported (${d.total} total). You can now edit them below.`:d.error,!r.ok);if(r.ok)load();}
- async function remove(id,kind){if(!confirm("Delete this item?"))return;await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind})});load();}
+ async function remove(id,kind){if(!confirm("Delete this item from the database? This frees its space (including any image) and cannot be undone."))return;
+   const r=await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind})});
+   const d=await r.json().catch(()=>({}));note(r.ok?"Deleted from database — space freed.":(d.error||"Delete failed."),!r.ok);load();}
+ function toggleSelect(id){setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
+ async function removeSelected(){if(!selected.length)return;
+   if(!confirm(`Delete ${selected.length} selected item(s) from the database?\n\nThis permanently removes them (including their images) to free space and cannot be undone.`))return;
+   const r=await fetch("/api/content",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:selected})});
+   const d=await r.json().catch(()=>({}));note(r.ok?`${d.deleted} item(s) deleted from database — space freed.`:(d.error||"Bulk delete failed."),!r.ok);
+   if(r.ok)setSelected([]);load();}
+ async function clearLogs(){if(!logs.length)return;
+   if(!confirm(`Clear all ${logs.length} activity log(s) shown (and every log in the database)?\n\nThis frees space. One "logs cleared" record will be kept.`))return;
+   const r=await fetch("/api/logs",{method:"DELETE"});
+   const d=await r.json().catch(()=>({}));note(r.ok?`${d.cleared} log(s) cleared — space freed.`:(d.error||"Could not clear logs."),!r.ok);load();}
  async function logout(){await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});setUser(null);}
 
  const counts=useMemo(()=>{const c={};for(const item of content)c[item.type]=(c[item.type]||0)+1;return c;},[content]);
  const visible=useMemo(()=>content.filter(c=>(filter==="all"||c.type===filter)&&(!query||`${c.title} ${c.category||""} ${c.year||""}`.toLowerCase().includes(query.toLowerCase()))),[content,filter,query]);
+ const fmtMB=b=>b==null?"—":`${(b/1048576).toFixed(b<1048576?2:1)} MB`;
+ const storagePct=storage?Math.min(100,Math.max(storage.totalSize?0.4:0,(storage.totalSize/storage.limitBytes)*100)):0;
+ const allVisibleSelected=visible.length>0&&visible.every(c=>selected.includes(c._id));
  const nav=[["overview","Overview"],["publish","Publish content"],["editions","Sunday School editions"],["content","Published content"],["logs","Activity logs"]];
  function go(id){setSection(id);document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
 
@@ -89,6 +105,11 @@ export default function Admin(){
       <div className="adminStat"><b>{counts.lessons||0}</b><span>Lessons in database</span></div>
       <div className="adminStat"><b>{editions.length}</b><span>Sunday School editions</span></div>
       <div className="adminStat"><b>{logs.length}</b><span>Recent activity</span></div>
+     </div>
+     <div className="adminStorage">
+      <div className="adminStorageHead"><b>Database space</b><span>{storage?`${fmtMB(storage.totalSize)} used of 512 MB free tier`:"Usage unavailable right now"}</span></div>
+      <div className="adminStorageBar" role="img" aria-label={storage?`Database using ${fmtMB(storage.totalSize)} of 512 megabytes`:"Database usage unavailable"}><i style={{width:`${storagePct}%`}}/></div>
+      <p>{storage?<>Images/flyers stored in the database: <b>{fmtMB(storage.imageBytes)}</b> across {storage.imageCount} item(s). Deleting published content, editions or logs below permanently frees that space.</>:"Connect the database to see usage. Deleting published content, editions or logs below permanently frees space."}</p>
      </div>
     </section>
 
@@ -153,9 +174,18 @@ export default function Admin(){
       </select>
       <input aria-label="Search published content" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search title, category or year"/>
      </div>
-     {visible.length?<div className="adminList">{visible.map(c=><div className="adminItem" key={c._id}>
+     <div className="adminBulkBar">
+      <label className="adminCheck"><input type="checkbox" checked={allVisibleSelected} disabled={!visible.length}
+        onChange={e=>setSelected(e.target.checked?[...new Set([...selected,...visible.map(c=>c._id)])]:selected.filter(id=>!visible.some(c=>c._id===id)))}/>
+        Select all shown ({visible.length})</label>
+      <span>{selected.length} selected</span>
+      {selected.length>0&&<button type="button" className="ghost" onClick={()=>setSelected([])}>Clear selection</button>}
+      <button type="button" className="danger" disabled={!selected.length} onClick={removeSelected}>Delete selected{selected.length?` (${selected.length})`:""}</button>
+     </div>
+     {visible.length?<div className="adminList">{visible.map(c=><div className={`adminItem${selected.includes(c._id)?" picked":""}`} key={c._id}>
+       <input className="adminPick" type="checkbox" aria-label={`Select ${c.title} for deletion`} checked={selected.includes(c._id)} onChange={()=>toggleSelect(c._id)}/>
        <span className="adminTag">{TYPE_LABELS[c.type]||c.type}</span>
-       <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time].filter(Boolean).join(" · ")||"Published"}</small></span>
+       <span className="adminItemMain"><b>{c.title}</b><small>{[c.category,c.year,c.date,c.time,c.image?`image ${fmtMB(c.image.length)}`:null].filter(Boolean).join(" · ")||"Published"}</small></span>
        <span className="adminActions">
         <button className="ghost" onClick={()=>{setForm({...EMPTY_FORM,...c});go("publish");}}>Edit</button>
         <button className="danger" onClick={()=>remove(c._id)}>Delete</button>
@@ -167,7 +197,9 @@ export default function Admin(){
     <section className="adminCard" id="logs">
      <p className="kicker dark">Accountability</p>
      <h2>Activity logs</h2>
-     <p>Who published, edited, deleted or signed in — and when.</p>
+     <p>Who published, edited, deleted or signed in — and when. Logs auto-trim to the latest 500, and you can clear them all to free space.</p>
+     <div className="adminBulkBar"><span>{logs.length} log(s) shown</span>
+      <button type="button" className="danger" disabled={!logs.length} onClick={clearLogs}>Clear all logs</button></div>
      {logs.length?<div className="adminTableWrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
       <tbody>{logs.map(l=><tr key={l._id}><td>{new Date(l.at).toLocaleString()}</td><td>{l.actor}</td><td>{l.action}</td><td>{l.detail}</td></tr>)}</tbody></table></div>
       :<div className="adminEmpty"><b>No activity logged yet</b>Admin actions will be recorded here.</div>}
