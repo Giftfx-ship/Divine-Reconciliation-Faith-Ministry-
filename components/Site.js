@@ -10,16 +10,12 @@ function svcLabel(x) {
   const d = String(x.day || ""), n = String(x.name || "");
   return d && n.toLowerCase().startsWith(d.toLowerCase()) ? n : `${d} ${n}`.trim();
 }
-function shortTime(t) {
-  return String(t || "").replace(":00", "").replace(/\s+/g, "").toLowerCase();
-}
 export async function Header() {
   const s = await getSettings();
-  const services = (s.services || []).map(x => `${String(x.day || "").slice(0, 3)} ${String(x.name||"").replace(new RegExp("^"+String(x.day||"")+"\\s+","i"),"")} ${shortTime(x.time)}`).join(" · ");
   return <header className="headerWrap">
     <div className="utilityBar">
       <span>{s.address}</span>
-      <span className="utilityServices">{services}</span>
+      <span className="utilityServices">{s.tagline}</span>
     </div>
     <div className="header">
       <Link href="/" className="brand"><img src="/logo.svg" alt="Divine Reconciliation Faith Ministry logo" /><span><strong>{s.brandLine1}</strong><small>{s.brandLine2}</small></span></Link>
@@ -57,8 +53,66 @@ export function Empty({ title, text }) {
     <h3>{title}</h3><p>{text}</p>
   </div>;
 }
+export function excerpt(item, max = 170) {
+  const raw = String(item?.description || item?.body || "")
+    .replace(/^#{1,3}\s+/gm, "").replace(/^>\s?/gm, "").replace(/^\d+\.\s+/gm, "")
+    .replace(/\s+/g, " ").trim();
+  return raw.length > max ? raw.slice(0, max).replace(/\s+\S*$/, "") + "…" : raw;
+}
+
+// Renders admin plain text as structured editorial copy:
+// "## Heading" lines, "> scripture" blocks, numbered prayer points,
+// "- " bullets, blank-line paragraphs. Nothing is injected as HTML.
+export function RichText({ text, className = "" }) {
+  const blocks = [];
+  let list = null, bullets = null;
+  const flush = () => {
+    if (list) { blocks.push({ t: "ol", items: list }); list = null; }
+    if (bullets) { blocks.push({ t: "ul", items: bullets }); bullets = null; }
+  };
+  for (const para of paragraphs(text)) {
+    const linesIn = para.split("\n").map(s => s.trim()).filter(Boolean);
+    if (linesIn.length && linesIn.every(l => /^\d+[.)]\s+/.test(l))) {
+      flush(); blocks.push({ t: "ol", items: linesIn.map(l => l.replace(/^\d+[.)]\s+/, "")) }); continue;
+    }
+    if (linesIn.length && linesIn.every(l => /^[-•]\s+/.test(l))) {
+      flush(); blocks.push({ t: "ul", items: linesIn.map(l => l.replace(/^[-•]\s+/, "")) }); continue;
+    }
+    for (const line of linesIn) {
+      const num = line.match(/^\d+[.)]\s+(.*)$/);
+      const bul = line.match(/^[-•]\s+(.*)$/);
+      if (num) { if (bullets) flush(); (list ||= []).push(num[1]); continue; }
+      if (bul) { if (list) flush(); (bullets ||= []).push(bul[1]); continue; }
+      flush();
+      if (/^#{1,3}\s+/.test(line)) blocks.push({ t: "h", text: line.replace(/^#{1,3}\s+/, "") });
+      else if (/^>\s?/.test(line)) blocks.push({ t: "quote", text: line.replace(/^>\s?/, "") });
+      else blocks.push({ t: "p", text: line });
+    }
+  }
+  flush();
+  return <div className={`richText ${className}`}>
+    {blocks.map((b, i) => {
+      if (b.t === "h") return <h3 key={i}>{b.text}</h3>;
+      if (b.t === "quote") return <blockquote key={i} className="scriptureBlock">{b.text}</blockquote>;
+      if (b.t === "ol") return <ol key={i} className="prayerList">{b.items.map((x, j) => <li key={j}><span>{x}</span></li>)}</ol>;
+      if (b.t === "ul") return <ul key={i} className="richList">{b.items.map((x, j) => <li key={j}>{x}</li>)}</ul>;
+      return <p key={i}>{b.text}</p>;
+    })}
+  </div>;
+}
+
+export function ContentCard({ item, href, label, action }) {
+  const when = item.dateLabel || item.date;
+  return <Link className="card contentCard" href={href}>
+    {item.image && <span className="cardMedia"><img src={item.image} alt={`${item.title} flyer`} /></span>}
+    <div><small>{when ? `${label} · ${when}` : label}</small><h3>{item.title}</h3>
+      {item.theme && <p className="cardTheme">{item.theme}</p>}
+      <p>{excerpt(item)}</p><b>{action}</b></div>
+  </Link>;
+}
+
 export function ProgramCard({ p }) {
-  return <Link className="card" href={`/programs/${p.slug}`}>{p.image && <img src={p.image} alt={`${p.title} flyer`} />}<div><small>{p.category || "Program"}</small><h3>{p.title}</h3><p>{p.dateLabel || p.date} {p.time && `· ${p.time}`}</p><p>{p.description}</p><b>View program →</b></div></Link>;
+  return <Link className="card contentCard" href={`/programs/${p.slug}`}>{p.image && <span className="cardMedia"><img src={p.image} alt={`${p.title} flyer`} /></span>}<div><small>{p.category || "Program"}</small><h3>{p.title}</h3><p>{p.dateLabel || p.date} {p.time && `· ${p.time}`}</p><p>{excerpt(p)}</p><b>View program →</b></div></Link>;
 }
 export function PastorSection({ s }) {
   const socials = lines(s.pastorSocials).map(l => {
@@ -101,17 +155,16 @@ export function whatsappHref(v) {
   const digits = raw.replace(/\D/g, "");
   return digits ? `https://wa.me/${digits}` : "";
 }
-export function ContactSection({ s, heading = true }) {
+export function ContactSection({ s, heading = true, intro = true }) {
   const wa = whatsappHref(s.contactWhatsApp);
   const hasDirect = !!(s.contactEmail || s.contactPhone || wa);
   return <section className="section split contactSection">
     <div>
       <p className="kicker dark">Contact &amp; Enquiries</p>
       {heading && <h2>{s.contactHeading}</h2>}
-      <p className="lead darkLead">{s.contactIntro}</p>
+      {intro && <p className="lead darkLead">{s.contactIntro}</p>}
       <div className="contactDetails">
         <div><span>Church</span><b>{s.churchName}</b><p>{s.address}</p></div>
-        <div><span>Weekly services</span>{(s.services || []).map((x, i) => <p key={i}><b>{svcLabel(x)}</b> · {x.time}</p>)}</div>
         {s.contactEmail && <div><span>Email for enquiries</span><p><a className="textLink" href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p></div>}
         {s.contactPhone && <div><span>Phone</span><p><a className="textLink" href={phoneHref(s.contactPhone)}>{s.contactPhone}</a></p></div>}
       </div>

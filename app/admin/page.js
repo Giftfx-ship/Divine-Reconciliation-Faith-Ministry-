@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {SETTINGS_GROUPS} from "../../lib/settingsDefaults";
 
 const EMPTY_FORM={type:"programs",title:"",category:"Program",theme:"",date:"",dateLabel:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""};
@@ -41,6 +41,8 @@ export default function Admin(){
  const [savingGroup,setSavingGroup]=useState("");const [openGroup,setOpenGroup]=useState("");
  const [formStart,setFormStart]=useState(EMPTY_FORM);const [editionStart,setEditionStart]=useState({year:"",title:"",description:""});
  const [siteStart,setSiteStart]=useState(null);
+ const [publishing,setPublishing]=useState(false);const publishingRef=useRef(false);
+ const [savingEdition,setSavingEdition]=useState(false);const editionRef=useRef(false);
 
  function note(text,isError=false){setMsg(text);setMsgError(isError);}
  useEffect(()=>{if(!msg)return;const t=setTimeout(()=>setMsg(""),8000);return ()=>clearTimeout(t);},[msg]);
@@ -55,10 +57,21 @@ export default function Admin(){
    const d=await r.json().catch(()=>({}));if(!r.ok){note(d.error==="Invalid username or password."?"Wrong username or password. Please check and try again.":plainError(d),true);return;}setUser(d.user);note("✓ Welcome! You are logged in successfully.");load();}
  function pickImage(e){const file=e.target.files[0];if(!file)return;if(file.size>2500000){note("Image too large, use under 2.5MB.",true);return;}
    const reader=new FileReader();reader.onload=()=>setForm(f=>({...f,image:reader.result}));reader.readAsDataURL(file);}
- async function save(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
-   const d=await r.json().catch(()=>({}));const wasEdit=!!form._id;note(r.ok?(wasEdit?"✓ Saved successfully, your changes are now live on the website.":"✓ Published successfully, it is now live on the website."):plainError(d),!r.ok);if(r.ok){setForm(EMPTY_FORM);setFormStart(EMPTY_FORM);setSection("content");load();}}
- async function saveEdition(e){e.preventDefault();const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"edition",...edition})});
-   const d=await r.json().catch(()=>({}));note(r.ok?"✓ Sunday School year saved successfully, it is now on the website.":plainError(d),!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});setEditionStart({year:"",title:"",description:""});load();}}
+ async function save(e){e.preventDefault();
+   if(publishingRef.current)return; // laggy repeated taps must not post copies
+   publishingRef.current=true;setPublishing(true);
+   try{const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
+   const d=await r.json().catch(()=>({}));const wasEdit=!!form._id;
+   note(r.ok?(d.duplicate?"✓ Already published a moment ago. No duplicate was created, the first one is live on the website.":wasEdit?"✓ Saved successfully, your changes are now live on the website.":"✓ Published successfully, it is now live on the website."):plainError(d),!r.ok);
+   if(r.ok){setForm(EMPTY_FORM);setFormStart(EMPTY_FORM);setSection("content");load();}
+   }catch{note("Network problem. Nothing was published twice, please check your connection and try again.",true);}
+   finally{publishingRef.current=false;setPublishing(false);}}
+ async function saveEdition(e){e.preventDefault();
+   if(editionRef.current)return;editionRef.current=true;setSavingEdition(true);
+   try{const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"edition",...edition})});
+   const d=await r.json().catch(()=>({}));note(r.ok?(d.duplicate?"✓ Already saved a moment ago. No duplicate was created.":"✓ Sunday School year saved successfully, it is now on the website."):plainError(d),!r.ok);if(r.ok){setEdition({year:"",title:"",description:""});setEditionStart({year:"",title:"",description:""});load();}
+   }catch{note("Network problem. Please check your connection and try again.",true);}
+   finally{editionRef.current=false;setSavingEdition(false);}}
  async function import2026(){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"import-2026"})});
    const d=await r.json();note(r.ok?`✓ Success! ${d.imported} Sunday School 2026 lesson(s) brought in (${d.total} total). You can now edit them in Published items.`:plainError(d),!r.ok);if(r.ok)load();}
  async function importKind(kind,label){const r=await fetch("/api/content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind})});
@@ -386,8 +399,8 @@ export default function Admin(){
       <label>Short description, small text people see first<textarea rows="3" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
       <label>Full text, everything you want to say<textarea rows="7" value={form.body} onChange={e=>setForm({...form,body:e.target.value})}/></label>
       <div className="row">
-       <button className="adminBigBtn">{form._id?"✓ Save changes":"✓ Publish, put it on the website"}</button>
-       <button type="button" className="adminCancelBtn" onClick={cancelForm}>✕ Cancel, do not {form._id?"change":"upload"}</button>
+       <button className="adminBigBtn" disabled={publishing} aria-disabled={publishing}>{publishing?(form._id?"Saving… please wait, do not tap again":"Publishing… please wait, do not tap again"):form._id?"✓ Save changes":"✓ Publish, put it on the website"}</button>
+       <button type="button" className="adminCancelBtn" disabled={publishing} onClick={cancelForm}>✕ Cancel, do not {form._id?"change":"upload"}</button>
       </div>
      </form>
     </section>}
@@ -406,8 +419,8 @@ export default function Admin(){
       </div>
       <label>Description<textarea rows="2" value={edition.description} onChange={e=>setEdition({...edition,description:e.target.value})}/></label>
       <div className="row">
-       <button>{edition._id?"Save edition":"Add edition"}</button>
-       <button type="button" className="adminCancelBtn" onClick={cancelEdition}>✕ Cancel</button>
+       <button disabled={savingEdition}>{savingEdition?"Saving… please wait":edition._id?"Save edition":"Add edition"}</button>
+       <button type="button" className="adminCancelBtn" disabled={savingEdition} onClick={cancelEdition}>✕ Cancel</button>
       </div>
      </form>
      {editions.length?<div className="adminList" style={{marginTop:26}}>{editions.map(e=><div className="adminItem" key={e._id}>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Shell, ProgramCard, Empty, PastorSection, ContactSection } from "../components/Site";
+import { Shell, ProgramCard, ContentCard, Empty, PastorSection, ContactSection } from "../components/Site";
 import Reveal from "../components/Reveal";
 import HeroVideo from "../components/HeroVideo";
 import { listContent, listEditions } from "../lib/db";
@@ -44,7 +44,6 @@ export default async function Home() {
       <aside className="heroIndex" aria-label="Weekly services">
         <p className="indexTitle">Weekly Services</p>
         {(s.services || []).map((x, i) => <div className="indexRow" key={i}><span>{x.day}</span><b>{x.name}</b><time>{x.time}</time></div>)}
-        <p className="indexNote">{s.address}</p>
         <div className="heroFacts">
           <span><b>{lessons2026.length || 19}</b><small>2026 lessons</small></span>
           <span><b>2027</b><small>Open Doors</small></span>
@@ -66,21 +65,12 @@ export default async function Home() {
         <p>{s.welcomeBody}</p>
         <Link className="btn" href="/about">About the Ministry</Link><Link className="btn outlineDark" href="/visit">Plan Your Visit</Link>
       </div>
-      {featured ? <div className="noticePanel">
-        <p className="kicker">{featured.title}</p>
-        <strong>{featured.theme || featured.title}</strong>
-        <dl>
-          <div><dt>Date</dt><dd>{featured.dateLabel || featured.date}</dd></div>
-          <div><dt>Time</dt><dd>{featured.time}</dd></div>
-          <div><dt>Venue</dt><dd>{featured.venue}</dd></div>
-        </dl>
-        <Link className="textLink light" href={`/programs/${featured.slug}`}>Program details →</Link>
-      </div> : <div className="noticePanel quiet">
+      <div className="noticePanel quiet">
         <p className="kicker dark">Programs</p>
-        <strong>{s.programsEmptyTitle}</strong>
-        <p>{s.programsEmptyText}</p>
+        <strong>{featured ? "Gather with us" : s.programsEmptyTitle}</strong>
+        <p>{featured ? "See what is coming up at Divine Reconciliation Faith MIN. and plan your visit." : s.programsEmptyText}</p>
         <Link className="textLink" href="/programs">See programs →</Link>
-      </div>}
+      </div>
     </section></Reveal>
 
     <Reveal><PastorSection s={s} /></Reveal>
@@ -153,20 +143,20 @@ export default async function Home() {
         <strong>{lines(s.bioHeroTitle).join(" ")}</strong>
         <p className="noticeNote">Coming soon</p>
       </div>
-      <div><p className="kicker dark">Biography</p><h2>{s.bioTeaserHeading}</h2>
+      <div><h2>{s.bioTeaserHeading}</h2>
         <p className="lead darkLead">{s.bioTeaserLead}</p>
         <Link className="btn" href="/biography">Biography</Link></div>
     </section></Reveal>
 
     <Reveal><section className="section">
       <div className="sectionHead"><p className="kicker dark">Messages</p><h2>{s.messagesHeading}</h2></div>
-      {messages.length ? <div className="grid">{messages.slice(0, 3).map(m => <article className="card" key={m._id || m.title}><div><small>Message</small><h3>{m.title}</h3><p>{m.description}</p></div></article>)}</div>
+      {messages.length ? <div className="grid">{messages.slice(0, 3).map(m => <ContentCard key={m._id || m.slug} item={m} href={`/messages/${m.slug}`} label="Message" action="Read message →" />)}</div>
         : <Empty title={s.messagesEmptyTitle} text={s.messagesEmptyText} />}
     </section></Reveal>
 
     <Reveal><section className="section">
       <div className="sectionHead"><p className="kicker dark">Announcements</p><h2>{s.announcementsHeading}</h2></div>
-      {announcements.length ? <div className="grid">{announcements.slice(0, 3).map(a => <article className="card" key={a._id || a.title}><div><small>Announcement</small><h3>{a.title}</h3><p>{a.description}</p></div></article>)}</div>
+      {announcements.length ? <div className="grid">{announcements.slice(0, 3).map(a => <ContentCard key={a._id || a.slug} item={a} href={`/announcements/${a.slug}`} label="Announcement" action="Read announcement →" />)}</div>
         : <Empty title={s.announcementsEmptyTitle} text={s.announcementsEmptyText} />}
     </section></Reveal>
 
@@ -183,11 +173,6 @@ export default async function Home() {
       <Link className="btn alt" href="/sunday-school/2026">Read the Lessons</Link>
     </div></Reveal></section>
 
-    <Reveal><section className="section">
-      <div className="sectionHead"><p className="kicker dark">Sunday School 2026</p><h2>{s.lessonGroupsHeading}</h2>
-        <p className="lead darkLead">{s.lessonGroupsLead}</p></div>
-      <IndexItems items={s.lessonGroupItems} />
-    </section></Reveal>
 
 
     <Reveal><section className="section split">
@@ -212,11 +197,5 @@ export default async function Home() {
 
     <Reveal><ContactSection s={s} /></Reveal>
 
-    <section className="band visitBand"><Reveal><div className="section">
-      <p className="kicker">Visit Us</p><h2>{lines(s.visitBandHeading).map((l, i) => <span key={i}>{l}{i < lines(s.visitBandHeading).length - 1 && <br />}</span>)}</h2>
-      <p className="lead">{s.visitBandLead}</p>
-      <Link className="btn lightBtn" href="/visit">Plan Your Visit</Link>
-      <Link className="btn alt" href="/sunday-school/2026">Read Sunday School</Link>
-    </div></Reveal></section>
   </Shell>;
 }

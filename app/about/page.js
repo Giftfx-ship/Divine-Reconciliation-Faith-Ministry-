@@ -14,7 +14,7 @@ export default async function About() {
       <p className="lead darkLead">{s.aboutLead}</p>
       {paragraphs(s.aboutBody).map((p, i) => <p key={i}>{p}</p>)}
       <Link className="btn" href="/visit">Plan Your Visit</Link><Link className="btn outlineDark" href="/programs">See Programs</Link>
-    </div><div className="artPanel splitArt"><div><p className="kicker">Biography</p><strong>In Loving<br />Memory</strong><small>Coming soon</small></div></div></section></Reveal>
+    </div><div className="artPanel splitArt"><div><p className="kicker">{s.tagline}</p><strong>{s.churchName}</strong><small>{s.address}</small></div></div></section></Reveal>
 
     <Reveal><PastorSection s={s} /></Reveal>
 
@@ -40,9 +40,8 @@ export default async function About() {
     </div></Reveal></section>
 
     {featured && <Reveal><section className="section split">
-      <div className="artPanel splitArt"><div><p className="kicker">{featured.title}</p><strong>{featured.theme || featured.title}</strong><small>{featured.dateLabel || featured.date} · {featured.time}</small></div></div>
+      <div className="artPanel splitArt"><div><p className="kicker">Latest Program</p><strong>{featured.theme || featured.title}</strong><small>{featured.dateLabel || featured.date} · {featured.time}</small></div></div>
       <div><p className="kicker dark">Gather With Us</p><h2>{featured.title}</h2>
-        <p className="lead darkLead">{featured.dateLabel || featured.date} · {featured.time}</p>
         <p>{featured.description}</p>
         <Link className="btn" href="/programs">All Programs</Link><Link className="btn outlineDark" href="/announcements">Announcements</Link></div>
     </section></Reveal>}

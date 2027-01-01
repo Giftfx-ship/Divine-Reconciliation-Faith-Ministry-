@@ -649,3 +649,34 @@ button:disabled{cursor:not-allowed}
 .card img{aspect-ratio:16/10;object-fit:cover;width:100%}
 .detail>img{aspect-ratio:16/10;object-fit:cover;width:100%}
 .adminBottomNav button span{font-size:16px;font-weight:800}
+
+/* Flyer fit + message design (2027-01-01): full flyer always visible, never cropped */
+.cardMedia{display:block;background:var(--mist);border-bottom:1px solid var(--line)}
+.cardMedia img,.contentCard img{width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--mist);display:block}
+.cardTheme{color:var(--royal);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:13.5px;margin:2px 0 6px}
+.detailMedia{margin:28px 0;background:var(--mist);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.detailMedia img{width:100%;max-height:78vh;object-fit:contain;display:block;margin:0;border-radius:0}
+.detail>img{object-fit:contain;background:var(--mist);max-height:78vh}
+.noticePanel img,.stickerBanner img{object-fit:contain}
+.messageDetail{max-width:860px}
+.richText{font-size:18px;line-height:1.75;color:var(--ink)}
+.richText p{margin:0 0 18px;font-size:18px}
+.richText h3{font-family:var(--serif);font-size:clamp(25px,3.4vw,32px);line-height:1.18;color:var(--navy);margin:40px 0 12px}
+.richText h3:first-child{margin-top:8px}
+.scriptureBlock{background:var(--navy);color:#fff;border-radius:8px;padding:clamp(24px,4vw,38px);margin:26px 0;font-family:var(--serif);font-size:clamp(19px,2.6vw,24px);line-height:1.6}
+.prayerList{list-style:none;counter-reset:prayer;margin:10px 0 30px;padding:0;border-top:1px solid var(--line)}
+.prayerList li{counter-increment:prayer;display:flex;gap:16px;align-items:flex-start;padding:15px 4px;border-bottom:1px solid var(--line);font-size:17.5px;line-height:1.65}
+.prayerList li::before{content:counter(prayer);flex:none;width:36px;height:36px;border-radius:50%;background:var(--royal);color:#fff;font-weight:850;font-size:15.5px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.richList{margin:0 0 22px;padding-left:24px;display:grid;gap:8px}
+.richList li::marker{color:var(--royal);font-weight:900}
+.detailBack{margin-top:36px}
+.adminImgPreview{width:100%;max-width:520px;max-height:420px;object-fit:contain;background:var(--mist)}
+.adminPastorPreview img{object-fit:contain;background:#fff}
+button:disabled{opacity:.65}
+@media(max-width:640px){
+ .cardMedia img,.contentCard img{aspect-ratio:4/3}
+ .detailMedia img{max-height:64vh}
+ .richText,.richText p{font-size:17px}
+ .prayerList li{gap:12px;padding:13px 2px;font-size:16.5px}
+ .prayerList li::before{width:32px;height:32px;font-size:14.5px}
+}

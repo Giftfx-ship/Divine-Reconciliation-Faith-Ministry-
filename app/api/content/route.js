@@ -3,6 +3,11 @@ import {getDb,ObjectId,logActivity,seedLessons2026,seedPrograms,seedEditions,get
 import {currentAdmin} from "../../../lib/auth";
 import {storeImage,deleteImages,imageRefId,isDataUrl,imagesStorageStats} from "../../../lib/imagesDb";
 const slugify=s=>String(s||"item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
+// Anti-spam: repeated Publish taps (laggy phone) must not create copies.
+// Same type + normalized title/date/body inside 10 minutes returns the
+// item that already exists instead of inserting a duplicate.
+const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const sameContent=(a,b)=>norm(a.type)===norm(b.type)&&norm(a.title)===norm(b.title)&&norm(a.date)===norm(b.date)&&norm(a.body)===norm(b.body);
 async function requireAdmin(){const user=await currentAdmin(); if(!user) throw new Error("unauthorized"); return user;}
 export async function GET(req){
  const user=await currentAdmin(); if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -25,7 +30,10 @@ export async function POST(req){
  if(body.kind==="edition"){
    const doc={year:Number(body.year),title:body.title,description:body.description||"",updatedAt:new Date()};
    if(body._id){await db.collection("editions").updateOne({_id:new ObjectId(body._id)},{$set:doc});await logActivity(user,"edition_updated",`${doc.title} (${doc.year})`);}
-   else{await db.collection("editions").insertOne({...doc,createdAt:new Date()});await logActivity(user,"edition_created",`${doc.title} (${doc.year})`);}
+   else{
+     const dupe=await db.collection("editions").findOne({year:doc.year,createdAt:{$gte:new Date(Date.now()-10*60*1000)}});
+     if(dupe&&norm(dupe.title)===norm(doc.title))return NextResponse.json({ok:true,duplicate:true,id:String(dupe._id),message:"This was already saved a moment ago, so no duplicate was created."});
+     await db.collection("editions").insertOne({...doc,createdAt:new Date()});await logActivity(user,"edition_created",`${doc.title} (${doc.year})`);}
    return NextResponse.json({ok:true});
  }
  if(body.kind==="import-2026"){
@@ -56,6 +64,11 @@ export async function POST(req){
    return NextResponse.json({ok:true,imported:fresh.length,total:seedEditions.length});
  }
  if(body.image&&body.image.length>3500000)return NextResponse.json({error:"Image too large. Use an image under about 2.5MB."},{status:413});
+ if(!body._id&&body.type&&body.title){
+   const recent=await db.collection("content").find({type:body.type,createdAt:{$gte:new Date(Date.now()-10*60*1000)}}).sort({createdAt:-1}).limit(50).toArray();
+   const dupe=recent.find(r=>sameContent(r,body));
+   if(dupe)return NextResponse.json({ok:true,duplicate:true,slug:dupe.slug,id:String(dupe._id),message:"This was already published a moment ago, so no duplicate was created."});
+ }
  const existing=body._id?await db.collection("content").findOne({_id:new ObjectId(body._id)},{projection:{image:1,imageId:1,imageSize:1}}):null;
  const oldImageId=existing?.imageId||imageRefId(existing?.image);
  // Images go to the images-only database when configured; the main doc keeps

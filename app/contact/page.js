@@ -12,12 +12,10 @@ export default async function Contact() {
   const s = await getSettings();
   return <Shell>
     <PageHero kicker="Contact" title={s.contactHeading} text={s.contactIntro} />
-    <Reveal><ContactSection s={s} heading={false} /></Reveal>
+    <Reveal><ContactSection s={s} heading={false} intro={false} /></Reveal>
     <Reveal><section className="section">
-      <p className="kicker dark">Weekly Services</p><h2>{s.servicesHeading}</h2>
-      <div className="servicesGrid">
-        {(s.services || []).map((x, i) => <article className={`serviceCard${/sunday/i.test(x.day) ? " featured" : ""}`} key={i}><span className="serviceDay">{x.day}</span><h3>{x.name}</h3><p className="serviceTime">{x.time}</p><p>{x.description}</p></article>)}
-      </div>
+      <p className="kicker dark">Worship With Us</p><h2>Plan your visit</h2>
+      <p className="lead darkLead">See our weekly services and what to expect on your first visit.</p>
       <p style={{ marginTop: 28 }}><Link className="btn" href="/visit">Plan Your Visit</Link><Link className="btn outlineDark" href="/programs">See Programs</Link></p>
     </section></Reveal>
   </Shell>;
