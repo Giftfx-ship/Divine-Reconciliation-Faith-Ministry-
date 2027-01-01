@@ -455,12 +455,31 @@ footer{background:#fff;color:var(--muted);border-top:2px solid var(--navy)}
 
 /* Pastor section */
 .pastorPanel{background:var(--mist);border:1px solid var(--line);border-radius:8px;min-height:380px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.pastorPhoto{width:100%;height:100%;min-height:380px;object-fit:cover;display:block}
+.pastorPhoto{width:100%;height:auto;max-height:680px;aspect-ratio:4/5;object-fit:contain;display:block;margin:auto}
 .pastorMark{text-align:center;padding:48px 24px}
 .pastorMark img{width:150px;height:150px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid var(--line);box-shadow:0 18px 38px rgba(7,28,92,.14)}
 .pastorMark span{display:block;margin-top:20px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;color:var(--royal)}
 .pastorTitle{font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:var(--royal);margin:-8px 0 16px}
 .pastorSocials{display:flex;gap:22px;flex-wrap:wrap}
+
+/* Happy New Year section: seasonal greeting, photo shown in full (contain) */
+.newYearBand{background:var(--mist);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.newYearGrid{display:grid;grid-template-columns:.82fr 1.18fr;gap:clamp(36px,6vw,80px);align-items:center}
+.newYearGrid.noPhoto{grid-template-columns:1fr;max-width:920px}
+.newYearFigure{margin:0;background:#e7edfb;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:18px 18px 0 var(--navy)}
+.newYearText{position:relative}
+.newYearText:before{content:"2027";position:absolute;right:0;top:-64px;font-family:var(--serif);font-size:190px;line-height:1;font-weight:700;color:rgba(22,66,200,.07);pointer-events:none}
+.newYearFigure img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain}
+.newYearText h2{font-family:var(--serif);font-size:clamp(42px,6vw,72px);line-height:1.02;margin:12px 0 10px;font-weight:700;letter-spacing:-.015em;color:var(--navy)}
+.newYearTheme{font-size:13px;letter-spacing:.2em;text-transform:uppercase;font-weight:850;color:var(--royal);margin:0 0 22px}
+.newYearText p{color:var(--muted);max-width:640px}
+.newYearVerse{font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.4vw,26px);line-height:1.5;color:var(--ink);border-top:2px solid var(--navy);margin:30px 0 0;padding-top:24px;max-width:640px}
+.newYearVerse cite{display:block;font-family:var(--sans);font-style:normal;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:var(--royal);margin-top:12px}
+.newYearSignature{margin:28px 0 0}
+.newYearSignature strong{font-family:var(--serif);font-size:25px;color:var(--navy)}
+.newYearSignature span{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--royal);margin-left:8px}
+@media(max-width:960px){.newYearGrid{grid-template-columns:1fr}.newYearFigure{max-width:520px}}
+@media(max-width:640px){.pastorPhoto{max-height:none}.newYearFigure{max-width:none;box-shadow:10px 10px 0 var(--navy)}.newYearText:before{font-size:110px;top:-40px}}
 
 /* Admin: website settings + polish */
 .adminGroup{border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,28px);margin:18px 0;background:#fff}

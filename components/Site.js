@@ -114,6 +114,28 @@ export function ContentCard({ item, href, label, action }) {
 export function ProgramCard({ p }) {
   return <Link className="card contentCard" href={`/programs/${p.slug}`}>{p.image && <span className="cardMedia"><img src={p.image} alt={`${p.title} flyer`} /></span>}<div><small>{p.category || "Program"}</small><h3>{p.title}</h3><p>{p.dateLabel || p.date} {p.time && `· ${p.time}`}</p><p>{excerpt(p)}</p><b>View program →</b></div></Link>;
 }
+export function NewYearSection({ s }) {
+  if (s.newYearEnabled === false || s.newYearEnabled === "no") return null;
+  const photo = s.newYearPhoto || s.pastorPhoto;
+  return <section className="newYearBand" aria-label={s.newYearHeading || "Happy New Year"}>
+    <div className={`section newYearGrid${photo ? "" : " noPhoto"}`}>
+      {photo && <figure className="newYearFigure">
+        <img src={photo} alt={s.newYearSignature || s.pastorName || "Our Pastor"} width="900" height="1125" loading="lazy" />
+      </figure>}
+      <div className="newYearText">
+        <p className="kicker dark">{s.newYearKicker}</p>
+        <h2>{s.newYearHeading}</h2>
+        {s.newYearTheme && <p className="newYearTheme">{s.newYearTheme}</p>}
+        {paragraphs(s.newYearMessage).map((p, i) => <p key={i} className={i === 0 ? "lead darkLead" : ""}>{p}</p>)}
+        {s.newYearVerse && <blockquote className="newYearVerse">{s.newYearVerse}{s.newYearVerseRef && <cite>{s.newYearVerseRef}</cite>}</blockquote>}
+        {(s.newYearSignature || s.newYearSignatureTitle) && <p className="newYearSignature">
+          {s.newYearSignature && <strong>{s.newYearSignature}</strong>}
+          {s.newYearSignatureTitle && <span>{s.newYearSignatureTitle}</span>}
+        </p>}
+      </div>
+    </div>
+  </section>;
+}
 export function PastorSection({ s }) {
   const socials = lines(s.pastorSocials).map(l => {
     const [label, url] = l.split("|").map(x => (x || "").trim());
@@ -123,7 +145,7 @@ export function PastorSection({ s }) {
   return <section className="section split pastorSection">
     <div className="pastorPanel">
       {s.pastorPhoto
-        ? <img className="pastorPhoto" src={s.pastorPhoto} alt={s.pastorName || "Our Pastor"} />
+        ? <img className="pastorPhoto" src={s.pastorPhoto} alt={s.pastorName || "Our Pastor"} width="900" height="1125" loading="lazy" />
         : <div className="pastorMark"><img src="/logo.svg" alt="" /><span>{s.tagline}</span></div>}
     </div>
     <div>

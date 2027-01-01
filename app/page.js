@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Shell, ProgramCard, ContentCard, Empty, PastorSection, ContactSection } from "../components/Site";
+import { Shell, ProgramCard, ContentCard, Empty, PastorSection, ContactSection, NewYearSection } from "../components/Site";
 import Reveal from "../components/Reveal";
 import HeroVideo from "../components/HeroVideo";
 import { listContent, listEditions } from "../lib/db";
@@ -56,6 +56,8 @@ export default async function Home() {
     </div></div>
 
     <div className="verseStrip"><p>{s.verseStrip} <span>{s.verseStripRef}</span></p></div>
+
+    <Reveal><NewYearSection s={s} /></Reveal>
 
     <Reveal><section className="section split">
       <div>
