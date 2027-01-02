@@ -114,8 +114,9 @@ export default async function Home() {
 
     {featured && <Reveal><section className="section">
       <div className="sectionHead"><p className="kicker dark">Latest Program</p><h2>{featured.title}</h2>
-        <p className="lead darkLead">{featured.dateLabel || featured.date} · {featured.time}{featured.theme ? `: Theme: ${featured.theme}` : ""}</p></div>
+        <p className="lead darkLead">{featured.dateLabel || featured.date}{featured.time ? ` · ${featured.time}` : ""}{featured.theme ? `: Theme: ${featured.theme}` : ""}</p></div>
       <div className="grid">{programs.slice(0, 3).map(p => <ProgramCard key={p.slug} p={p} />)}</div>
+      {featured.slug === "21-days-fasting-and-prayer" && <p style={{marginTop:22}}><Link className="btn" href="/programs/21-days-fasting-and-prayer">Read the 21 Days prayer book, Day 1 to Day 21</Link></p>}
     </section></Reveal>}
 
     <Reveal><section className="section">

@@ -3,7 +3,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {SETTINGS_GROUPS} from "../../lib/settingsDefaults";
 
 const EMPTY_FORM={type:"programs",title:"",category:"Program",theme:"",date:"",dateLabel:"",time:"",venue:"No 9 Umusedeli, Kwale, Delta State",year:"",description:"",body:"",image:""};
-const TYPE_LABELS={programs:"Programs",lessons:"Sunday School",messages:"Messages",announcements:"Announcements",biography:"Biography"};
+const TYPE_LABELS={programs:"Programs",lessons:"Sunday School",messages:"Messages",announcements:"Announcements",biography:"Biography","book-days":"21 Days Book"};
 
 
 function SiteField({field,value,onChange,onImage}){
@@ -166,7 +166,7 @@ export default function Admin(){
    <img src="/logo.svg" alt="Divine Reconciliation Faith Ministry logo"/>
    <p className="kicker dark" style={{marginTop:28}}>Divine Reconciliation Faith MIN.</p>
    <h1>Revolution<br/>By Revelation</h1>
-   <p>Private administration for programs, Sunday School lessons, messages, announcements and biography.</p>
+   <p>Private administration for programs, the 21 Days prayer book, Sunday School lessons, messages, announcements and biography.</p>
    <div className="adminLoginServices">
     <div><b>Wednesday Faith Clinic</b><span>5:00 PM</span></div>
     <div><b>Friday Bible Study</b><span>5:00 PM</span></div>
@@ -232,6 +232,13 @@ export default function Admin(){
       <button type="button" className="adminBigCard" onClick={()=>go("logs")}><b>Activity record</b><span>See who did what, and when</span></button>
      </div>
      {typeBlock("programs","Your programs","Upload new program","Tap “Upload new program” above to put your first program on the website.")}
+     <div className="adminHomeBlock">
+      <div className="adminHomeHead"><h2>21 Days Fasting and Prayer book</h2></div>
+      {flags.importedFasting2027
+        ? <p>The program and all 21 book days are in the database. Edit or delete them in <b>Published items</b> (filter: 21 Days Book, or Programs for the flyer program). Deleted days will not come back by themselves.</p>
+        : <><p>The 21 Days program, flyer cover and Day 1 to Day 21 prayer book are built into the website and already live inside the program page. Import them here to edit or delete any day.</p>
+          <p><button type="button" onClick={()=>importKind("import-fasting-2027","21 Days program and book")}>Import 21 Days program and book</button></p></>}
+     </div>
      {typeBlock("announcements","Announcements","Add announcement","Tap “Add announcement” above to put a notice on the website.")}
      {typeBlock("messages","Messages","Add message","Tap “Add message” above to publish a sermon or teaching.")}
      <div className="adminHomeBlock">
@@ -380,7 +387,7 @@ export default function Admin(){
      <p><button type="button" className="adminCancelBtn" onClick={cancelForm}>✕ Cancel, go back, do not {form._id?"change":"upload"}</button></p>
      <form onSubmit={save}>
       <div className="adminGrid2">
-       <label>What is this?<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="programs">Programs (flyer)</option><option value="lessons">Sunday School lesson</option><option value="messages">Messages</option><option value="announcements">Announcements</option><option value="biography">Biography</option></select></label>
+       <label>What is this?<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="programs">Programs (flyer)</option><option value="lessons">Sunday School lesson</option><option value="messages">Messages</option><option value="announcements">Announcements</option><option value="biography">Biography</option><option value="book-days">21 Days book day</option></select></label>
        <label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
       </div>
       <label>Title<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Sunday Service"/></label>
@@ -434,7 +441,7 @@ export default function Admin(){
     {section==="content"&&<section className="adminCard" id="content">{backBar()}
      <p className="kicker dark">Library</p>
      <h2>Published items</h2>
-     <p>Programs, lessons, messages, announcements and biography in the database. Edit or delete anything here.</p>
+     <p>Programs, 21 Days book days, lessons, messages, announcements and biography in the database. Edit or delete anything here.</p>
      <div className="adminToolbar">
       <select aria-label="Filter by section" value={filter} onChange={e=>setFilter(e.target.value)}>
        <option value="all">All sections</option>

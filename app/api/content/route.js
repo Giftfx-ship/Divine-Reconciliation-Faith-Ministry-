@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {getDb,ObjectId,logActivity,seedLessons2026,seedPrograms,seedEditions,getFlags,setFlag} from "../../../lib/db";
 import {currentAdmin} from "../../../lib/auth";
 import {storeImage,deleteImages,imageRefId,isDataUrl,imagesStorageStats} from "../../../lib/imagesDb";
+import {seedFastingProgram,seedFastingDays} from "../../../lib/fastingBook";
 const slugify=s=>String(s||"item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
 // Anti-spam: repeated Publish taps (laggy phone) must not create copies.
 // Same type + normalized title/date/body inside 10 minutes returns the
@@ -53,6 +54,16 @@ export async function POST(req){
    await setFlag(db,"importedPrograms");
    await logActivity(user,"programs_imported",`Default programs imported: ${fresh.length}`);
    return NextResponse.json({ok:true,imported:fresh.length,total:seedPrograms.length});
+ }
+ if(body.kind==="import-fasting-2027"){
+   const docs=[{...seedFastingProgram,image:""},...seedFastingDays];
+   const existing=await db.collection("content").find({slug:{$in:docs.map(d=>d.slug)}},{projection:{slug:1}}).toArray();
+   const have=new Set(existing.map(r=>r.slug));
+   const fresh=docs.filter(d=>!have.has(d.slug)).map(({seed,...d})=>({...d,createdAt:new Date(),updatedAt:new Date()}));
+   if(fresh.length)await db.collection("content").insertMany(fresh);
+   await setFlag(db,"importedFasting2027");
+   await logActivity(user,"fasting_book_imported",`21 Days Fasting and Prayer program and book: ${fresh.length} item(s) imported`);
+   return NextResponse.json({ok:true,imported:fresh.length,total:docs.length});
  }
  if(body.kind==="import-editions"){
    const existing=await db.collection("editions").find({},{projection:{year:1}}).toArray();
